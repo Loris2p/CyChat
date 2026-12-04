@@ -26,6 +26,7 @@
               }
             ],
             "styles": [
+              "src/styles/_themes.scss",
               "src/styles.css"
             ]
           },
