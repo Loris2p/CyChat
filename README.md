@@ -1,1 +1,105 @@
 # CyChat
+
+Application de communication temps réel de type Discord construite en architecture microservices et déployée sur **Clever Cloud**.
+
+## Architecture & composants
+
+Tous les services et add-ons Clever Cloud sont regroupés dans la console sous le tag `project:cychat`.
+
+| Composant | Dossier | Technologie / Runtime Clever Cloud | Add-ons liés |
+|---|---|---|---|
+| **Front-End** (`cychat-front`) | `CyChat_Front/` | Angular 22 / Static | — |
+| **API Gateway** (`cychat-gateway`) | `CyChat_backend/gateway/` | Java 25, Spring Boot 4.2 (WebFlux) / Docker | `cychat-redis`, `cychat-config` |
+| **User & Community** (`cychat-user`) | `CyChat_backend/user/` | Java 25, Spring Boot 4.2 (Web) / Docker | `CyChatPG` (BDD générale), `cychat-redis`, `cychat-config` |
+| **Messaging** (`cychat-messaging`) | `CyChat_backend/messaging/` | Java 25, Spring Boot 4.2 (Web) / Docker | `cychat-pg-messages` (BDD messages), `cychat-redis`, `cychat-config` |
+| **Real-Time SSE** (`cychat-sse`) | `CyChat_backend/sse/` | Java 25, Spring Boot 4.2 (WebFlux) / Docker | `cychat-redis`, `cychat-config` |
+| **AI Moderation** (`cychat-ai-moderation`) | `CyChat_backend/ai-moderation/` | Python 3.12, FastAPI / Docker | `cychat-redis`, `cychat-config` |
+| **Prometheus** (`cychat-prometheus`) | `monitoring/prometheus/` | Prometheus / Docker (port `9090`) | — |
+| **Grafana** (`cychat-grafana`) | `monitoring/grafana/` | Grafana / Docker (port `3000`) | — |
+
+### Isolation des données & communication
+- **Séparation stricte des bases PostgreSQL** ([ADR-0003](Documentation/ADR/0003-deux-bases-de-donnees.md), [ADR-0004](Documentation/ADR/0004-technologie-base-messages.md)) : seul `cychat-user` accède à la base générale (`CyChatPG`), et seul `cychat-messaging` accède à la base des messages (`cychat-pg-messages`). Les références croisées utilisent uniquement des UUID internes.
+- **Temps réel & événements** : l'add-on Redis unique (`cychat-redis`) assure à la fois **Redis Pub/Sub** (diffusion vers `cychat-sse`), **Redis Streams** (Event Broker asynchrone : `message.*`, `user.deleted`) et le rate limiting de la Gateway.
+- **Configuration partagée** : l'add-on `cychat-config` (*Configuration Provider*) injecte les variables communes (`FIREBASE_PROJECT_ID`, `CORS_ALLOWED_ORIGINS`, `*_SERVICE_URL`) dans les microservices backend.
+
+### Documentation d'architecture & contrats d'API
+- **ADR :**
+  - [ADR-0001 : Front-end Angular](Documentation/ADR/0001-front-end-angular.md)
+  - [ADR-0002 : Back-end Java / Spring Boot](Documentation/ADR/0002-back-end-java-spring-boot.md)
+  - [ADR-0003 : Deux bases de données séparées](Documentation/ADR/0003-deux-bases-de-donnees.md)
+  - [ADR-0004 : Technologie de la base des messages (PostgreSQL)](Documentation/ADR/0004-technologie-base-messages.md)
+  - [ADR-0005 : Authentification externalisée avec Firebase](Documentation/ADR/0005-authentification-firebase.md)
+  - [ADR-0006 : Stockage des fichiers (Cellar)](Documentation/ADR/0006-stockage-fichiers-cellar.md)
+- **Spécifications OpenAPI :**
+  - [user-community.yaml](Documentation/api/user-community.yaml)
+  - [messaging.yaml](Documentation/api/messaging.yaml)
+
+## Dépendance externe : Firebase Authentication
+
+Conformément à l'[ADR-0005](Documentation/ADR/0005-authentification-firebase.md), l'authentification est externalisée auprès de **Firebase Authentication** avec **Google** comme fournisseur OAuth 2.0 / OpenID Connect :
+- Aucun mot de passe n'est stocké dans nos services.
+- Le front-end gère le login OIDC/PKCE via le SDK Firebase.
+- Le back-end valide les JWT émis par Firebase via son `FIREBASE_PROJECT_ID` (injecté depuis `cychat-config`) et l'émetteur OIDC `https://securetoken.google.com/<FIREBASE_PROJECT_ID>`.
+- Les domaines autorisés (*Authorized domains*) dans la console Firebase doivent inclure `localhost` (développement) et le domaine Clever Cloud de `cychat-front`.
+
+## Développement local
+
+### Prérequis
+- **Frontend :** Node.js 24 (ou 22+) et npm
+- **Microservices Java :** JDK 25 (Maven Wrapper `./mvnw` inclus dans chaque service)
+- **AI Moderation :** Python 3.12+
+- **Accès aux variables Clever Cloud :** `clever-tools` (`npm install -g clever-tools`, puis `clever login`)
+
+### Charger les variables d'environnement Clever Cloud sans `.env` committé
+Ne committez **jamais** de fichier `.env` ni d'identifiants (`.env` et `.clever.json` sont dans `.gitignore`). Pour charger les variables d'un service dans votre shell local :
+
+```bash
+eval "$(clever env --app <APP_ID> -F shell)"
+```
+
+> **Piège JDBC PostgreSQL sur Clever Cloud :** dans `application.properties`, ne passez pas `${POSTGRESQL_ADDON_URI}` directement à `spring.datasource.url`. Construisez l'URL JDBC avec les variables séparées :
+> ```properties
+> spring.datasource.url=jdbc:postgresql://${POSTGRESQL_ADDON_HOST}:${POSTGRESQL_ADDON_PORT}/${POSTGRESQL_ADDON_DB}
+> spring.datasource.username=${POSTGRESQL_ADDON_USER}
+> spring.datasource.password=${POSTGRESQL_ADDON_PASSWORD}
+> ```
+
+### Lancer un service localement
+- **Frontend :**
+  ```bash
+  cd CyChat_Front
+  npm ci
+  npm start
+  ```
+- **Microservice Java (`gateway`, `user`, `messaging`, `sse`) :**
+  ```bash
+  cd CyChat_backend/<service>
+  ./mvnw spring-boot:run
+  ```
+- **AI Moderation (Python / FastAPI) :**
+  ```bash
+  cd CyChat_backend/ai-moderation
+  pip install -r requirements.txt
+  uvicorn app.main:app --reload --port 8080
+  ```
+
+## Workflow Git & CI/CD
+
+La branche `main` est protégée par le ruleset **`main-protect`** :
+1. Créez une branche depuis `main` et ouvrez une **Pull Request** vers `main`.
+2. Le workflow [`.github/workflows/ci.yml`](.github/workflows/ci.yml) vérifie automatiquement le build Angular, les tests des 4 services Java, la syntaxe Python et les images/configurations de monitoring.
+3. Après merge sur `main`, le workflow [`.github/workflows/deploy.yml`](.github/workflows/deploy.yml) détecte les dossiers modifiés et déploie **uniquement les applications Clever Cloud concernées**.
+
+Pour forcer un déploiement manuel d'un service précis ou de toute la plateforme :
+```bash
+gh workflow run deploy.yml -f target=all
+# ou : front | gateway | user | messaging | sse | ai-moderation | prometheus | grafana
+```
+
+## Observabilité
+
+- Chaque microservice expose :
+  - `GET /actuator/health` (statut de santé)
+  - `GET /actuator/prometheus` (métriques au format Prometheus)
+- **`cychat-prometheus`** collecte automatiquement les 5 microservices en HTTPS selon [`monitoring/prometheus/prometheus.yml`](monitoring/prometheus/prometheus.yml).
+- **`cychat-grafana`** charge automatiquement la datasource Prometheus au démarrage via [`monitoring/grafana/provisioning/datasources/prometheus.yml`](monitoring/grafana/provisioning/datasources/prometheus.yml) et la variable `PROMETHEUS_URL`.
