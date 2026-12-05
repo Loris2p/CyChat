@@ -1,0 +1,184 @@
+openapi: 3.0.3
+info:
+  title: CY Chat - Messaging API
+  version: 0.1.0
+  description: |
+    Envoi et historique des messages. Base de données : base des messages PostgreSQL.
+
+    Un message référence son auteur et son salon par des identifiants internes (UUID), sans clé
+    étrangère vers la base générale. Le pseudo et l'avatar de l'auteur s'obtiennent côté front avec
+    `GET /users?ids=...` du service User & Community.
+
+    Avant d'accepter ou de servir un message, le service vérifie l'accès au salon auprès du service
+    User & Community (`GET /internal/channels/{channelId}/members/{userId}`). 
+
+    Après l'envoi, le service publie l'événement `message.created`.
+servers:
+  - url: /api/v1
+    description: Derrière la passerelle (Spring Cloud Gateway)
+security:
+  - bearerAuth: []
+tags:
+  - name: Messages
+
+paths:
+  /channels/{channelId}/messages:
+    parameters:
+      - $ref: '#/components/parameters/ChannelId'
+    get:
+      tags: [Messages]
+      summary: Historique d'un salon
+      description: |
+        Pagination par curseur, du plus récent au plus ancien. Pour charger des messages plus anciens,
+        passer `nextCursor` de la page précédente dans `before`. Le front inverse l'ordre à l'affichage.
+        Après une reconnexion du flux temps réel, ce point d'accès sert à récupérer les messages manqués.
+      operationId: listMessages
+      parameters:
+        - name: before
+          in: query
+          description: Curseur opaque renvoyé par la page précédente.
+          schema: { type: string }
+        - name: limit
+          in: query
+          schema: { type: integer, minimum: 1, maximum: 100, default: 50 }
+      responses:
+        '200':
+          description: Page de messages.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/MessagePage' }
+        '400': { $ref: '#/components/responses/ValidationError' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+    post:
+      tags: [Messages]
+      summary: Envoyer un message
+      operationId: sendMessage
+      parameters:
+        - name: Idempotency-Key
+          in: header
+          required: false
+          description: |
+            Identifiant fourni par le client pour éviter un doublon si l'envoi est répété après un échec
+            réseau. Optionnel.
+          schema: { type: string, maxLength: 64 }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/MessageCreate' }
+      responses:
+        '201':
+          description: Message enregistré.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Message' }
+        '400': { $ref: '#/components/responses/ValidationError' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '429': { $ref: '#/components/responses/TooManyRequests' }
+  /messages/{messageId}:
+    parameters:
+      - name: messageId
+        in: path
+        required: true
+        schema: { type: string, format: uuid }
+    delete:
+      tags: [Messages]
+      summary: Supprimer un message
+      description: |
+        Autorisé pour l'auteur, ou pour un administrateur du serveur (à vérifier auprès du
+        service User & Community).
+      operationId: deleteMessage
+      responses:
+        '204': { description: Message supprimé. }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+
+components:
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+      description: Jeton d'identité Firebase.
+  parameters:
+    ChannelId:
+      name: channelId
+      in: path
+      required: true
+      schema: { type: string, format: uuid }
+  responses:
+    ValidationError:
+      description: Requête invalide (par exemple message vide ou trop long).
+      content:
+        application/problem+json:
+          schema: { $ref: '#/components/schemas/Problem' }
+    Unauthorized:
+      description: Jeton absent, invalide ou expiré.
+      content:
+        application/problem+json:
+          schema: { $ref: '#/components/schemas/Problem' }
+    Forbidden:
+      description: L'utilisateur n'est pas membre du salon, ou n'a pas le droit d'agir sur ce message.
+      content:
+        application/problem+json:
+          schema: { $ref: '#/components/schemas/Problem' }
+    NotFound:
+      description: Salon ou message introuvable.
+      content:
+        application/problem+json:
+          schema: { $ref: '#/components/schemas/Problem' }
+    TooManyRequests:
+      description: Limite de débit dépassée.
+      headers:
+        Retry-After:
+          schema: { type: integer }
+      content:
+        application/problem+json:
+          schema: { $ref: '#/components/schemas/Problem' }
+  schemas:
+    Problem:
+      type: object
+      description: Erreur au format RFC 7807.
+      required: [title, status]
+      properties:
+        type: { type: string, format: uri-reference }
+        title: { type: string }
+        status: { type: integer }
+        detail: { type: string }
+        instance: { type: string }
+    Message:
+      type: object
+      required: [id, channelId, authorId, content, createdAt]
+      properties:
+        id: { type: string, format: uuid }
+        channelId: { type: string, format: uuid }
+        authorId:
+          type: string
+          format: uuid
+          description: Identifiant interne de l'auteur (jamais l'identifiant Firebase).
+        content: { type: string }
+        createdAt: { type: string, format: date-time }
+    MessageCreate:
+      type: object
+      required: [content]
+      properties:
+        content:
+          type: string
+          minLength: 1
+          maxLength: 2000
+    MessagePage:
+      type: object
+      required: [items]
+      properties:
+        items:
+          type: array
+          items: { $ref: '#/components/schemas/Message' }
+        nextCursor:
+          type: string
+          nullable: true
+          description: Absent ou nul quand il n'y a plus de messages plus anciens.

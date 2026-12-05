@@ -1,0 +1,482 @@
+openapi: 3.0.3
+info:
+  title: CY Chat - User & Community API
+  version: 0.1.0
+  description: |
+    Utilisateurs, serveurs (communautés), salons (canaux), membres et rôles.
+    Base de données : base générale PostgreSQL.
+
+    Authentification : jeton d'identité Firebase envoyé en `Authorization: Bearer <jeton>`.
+    Le compte applicatif est créé automatiquement au premier appel de `GET /users/me`.
+servers:
+  - url: /api/v1
+    description: Derrière la passerelle (Spring Cloud Gateway)
+security:
+  - bearerAuth: []
+tags:
+  - name: Users
+  - name: Servers
+  - name: Channels
+  - name: Members
+  - name: Internal
+    description: Appels entre services, non exposés par la passerelle.
+
+paths:
+  /users/me:
+    get:
+      tags: [Users]
+      summary: Profil de l'utilisateur connecté (crée le compte au premier appel)
+      operationId: getMe
+      responses:
+        '200':
+          description: Profil de l'utilisateur.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/User' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+    patch:
+      tags: [Users]
+      summary: Modifier mon pseudo ou mon avatar
+      operationId: updateMe
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/UserUpdate' }
+      responses:
+        '200':
+          description: Profil mis à jour.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/User' }
+        '400': { $ref: '#/components/responses/ValidationError' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '409': { $ref: '#/components/responses/Conflict' }
+  /users:
+    get:
+      tags: [Users]
+      summary: Récupérer plusieurs profils par identifiants
+      description: |
+        Sert à afficher le pseudo et l'avatar des auteurs d'un fil de messages
+        (le service de messages ne stocke que l'identifiant de l'auteur).
+      operationId: getUsersByIds
+      parameters:
+        - name: ids
+          in: query
+          required: true
+          description: Identifiants séparés par des virgules (50 au maximum).
+          schema:
+            type: array
+            items: { type: string, format: uuid }
+            maxItems: 50
+          style: form
+          explode: false
+      responses:
+        '200':
+          description: Profils trouvés (les identifiants inconnus sont ignorés).
+          content:
+            application/json:
+              schema:
+                type: array
+                items: { $ref: '#/components/schemas/User' }
+        '400': { $ref: '#/components/responses/ValidationError' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+
+  /servers:
+    get:
+      tags: [Servers]
+      summary: Mes serveurs
+      operationId: listMyServers
+      responses:
+        '200':
+          description: Serveurs dont je suis membre.
+          content:
+            application/json:
+              schema:
+                type: array
+                items: { $ref: '#/components/schemas/Server' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+    post:
+      tags: [Servers]
+      summary: Créer un serveur
+      description: |
+        Le créateur devient `ADMIN`. Un salon par défaut `general` est créé dans la même transaction.
+      operationId: createServer
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/ServerCreate' }
+      responses:
+        '201':
+          description: Serveur créé.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Server' }
+        '400': { $ref: '#/components/responses/ValidationError' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+  /servers/join:
+    post:
+      tags: [Servers]
+      summary: Rejoindre un serveur avec un code d'invitation
+      description: Sans effet (idempotent) si je suis déjà membre.
+      operationId: joinServer
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/JoinRequest' }
+      responses:
+        '200':
+          description: Serveur rejoint.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Server' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '404': { $ref: '#/components/responses/NotFound' }
+  /servers/{serverId}:
+    parameters:
+      - $ref: '#/components/parameters/ServerId'
+    get:
+      tags: [Servers]
+      summary: Détail d'un serveur
+      operationId: getServer
+      responses:
+        '200':
+          description: Serveur.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Server' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+  /servers/{serverId}/leave:
+    parameters:
+      - $ref: '#/components/parameters/ServerId'
+    post:
+      tags: [Servers]
+      summary: Quitter un serveur
+      description: Le dernier administrateur ne peut pas quitter sans désigner un successeur (409).
+      operationId: leaveServer
+      responses:
+        '204': { description: Serveur quitté. }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409': { $ref: '#/components/responses/Conflict' }
+  /servers/{serverId}/invite:
+    parameters:
+      - $ref: '#/components/parameters/ServerId'
+    get:
+      tags: [Servers]
+      summary: Code d'invitation du serveur (administrateur)
+      operationId: getInvite
+      responses:
+        '200':
+          description: Code d'invitation actuel.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Invite' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+    post:
+      tags: [Servers]
+      summary: Régénérer le code d'invitation (administrateur)
+      operationId: regenerateInvite
+      responses:
+        '200':
+          description: Nouveau code d'invitation.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Invite' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+
+  /servers/{serverId}/channels:
+    parameters:
+      - $ref: '#/components/parameters/ServerId'
+    get:
+      tags: [Channels]
+      summary: Salons d'un serveur
+      operationId: listChannels
+      responses:
+        '200':
+          description: Salons du serveur.
+          content:
+            application/json:
+              schema:
+                type: array
+                items: { $ref: '#/components/schemas/Channel' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+    post:
+      tags: [Channels]
+      summary: Créer un salon (administrateur)
+      operationId: createChannel
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/ChannelCreate' }
+      responses:
+        '201':
+          description: Salon créé.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Channel' }
+        '400': { $ref: '#/components/responses/ValidationError' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '409': { $ref: '#/components/responses/Conflict' }
+  /channels/{channelId}:
+    parameters:
+      - $ref: '#/components/parameters/ChannelId'
+    patch:
+      tags: [Channels]
+      summary: Renommer un salon (administrateur)
+      operationId: renameChannel
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/ChannelCreate' }
+      responses:
+        '200':
+          description: Salon renommé.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Channel' }
+        '400': { $ref: '#/components/responses/ValidationError' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409': { $ref: '#/components/responses/Conflict' }
+    delete:
+      tags: [Channels]
+      summary: Supprimer un salon (administrateur)
+      operationId: deleteChannel
+      responses:
+        '204': { description: Salon supprimé. }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+
+  /servers/{serverId}/members:
+    parameters:
+      - $ref: '#/components/parameters/ServerId'
+    get:
+      tags: [Members]
+      summary: Membres d'un serveur
+      operationId: listMembers
+      responses:
+        '200':
+          description: Membres et rôles.
+          content:
+            application/json:
+              schema:
+                type: array
+                items: { $ref: '#/components/schemas/Member' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+  /servers/{serverId}/members/{userId}:
+    parameters:
+      - $ref: '#/components/parameters/ServerId'
+      - $ref: '#/components/parameters/UserId'
+    patch:
+      tags: [Members]
+      summary: Changer le rôle d'un membre (administrateur)
+      operationId: updateMemberRole
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/RoleUpdate' }
+      responses:
+        '200':
+          description: Rôle mis à jour.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Member' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+    delete:
+      tags: [Members]
+      summary: Retirer un membre (administrateur)
+      operationId: removeMember
+      responses:
+        '204': { description: Membre retiré. }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+
+  /internal/channels/{channelId}/members/{userId}:
+    parameters:
+      - $ref: '#/components/parameters/ChannelId'
+      - $ref: '#/components/parameters/UserId'
+    get:
+      tags: [Internal]
+      summary: Un utilisateur a-t-il accès à ce salon ?
+      description: |
+        Utilisé par le service de messages avant d'accepter ou de servir des messages.
+        Option retenue dans ce brouillon : appel synchrone. L'alternative (copie locale des
+        appartenances alimentée par événements) reste à trancher (ADR-0008).
+      operationId: checkChannelAccess
+      security: []
+      responses:
+        '200':
+          description: Accès évalué.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [allowed]
+                properties:
+                  allowed: { type: boolean }
+                  role: { $ref: '#/components/schemas/Role' }
+
+components:
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+      description: Jeton d'identité Firebase.
+  parameters:
+    ServerId:
+      name: serverId
+      in: path
+      required: true
+      schema: { type: string, format: uuid }
+    ChannelId:
+      name: channelId
+      in: path
+      required: true
+      schema: { type: string, format: uuid }
+    UserId:
+      name: userId
+      in: path
+      required: true
+      schema: { type: string, format: uuid }
+  responses:
+    ValidationError:
+      description: Requête invalide.
+      content:
+        application/problem+json:
+          schema: { $ref: '#/components/schemas/Problem' }
+    Unauthorized:
+      description: Jeton absent, invalide ou expiré.
+      content:
+        application/problem+json:
+          schema: { $ref: '#/components/schemas/Problem' }
+    Forbidden:
+      description: Droits insuffisants (non membre, ou rôle requis).
+      content:
+        application/problem+json:
+          schema: { $ref: '#/components/schemas/Problem' }
+    NotFound:
+      description: Ressource introuvable.
+      content:
+        application/problem+json:
+          schema: { $ref: '#/components/schemas/Problem' }
+    Conflict:
+      description: Conflit (pseudo ou nom déjà pris, dernier administrateur).
+      content:
+        application/problem+json:
+          schema: { $ref: '#/components/schemas/Problem' }
+  schemas:
+    Problem:
+      type: object
+      description: Erreur au format RFC 7807.
+      required: [title, status]
+      properties:
+        type: { type: string, format: uri-reference }
+        title: { type: string }
+        status: { type: integer }
+        detail: { type: string }
+        instance: { type: string }
+    Role:
+      type: string
+      enum: [ADMIN, MEMBER]
+    User:
+      type: object
+      required: [id, pseudo, createdAt]
+      properties:
+        id:
+          type: string
+          format: uuid
+          description: Identifiant interne, référencé par tous les services.
+        pseudo:
+          type: string
+        avatarUrl:
+          type: string
+          format: uri
+          nullable: true
+        createdAt: { type: string, format: date-time }
+    UserUpdate:
+      type: object
+      properties:
+        pseudo:
+          type: string
+          minLength: 3
+          maxLength: 32
+          pattern: '^[A-Za-z0-9_.-]+$'
+        avatarUrl:
+          type: string
+          format: uri
+          nullable: true
+    Server:
+      type: object
+      required: [id, name, myRole, createdAt]
+      properties:
+        id: { type: string, format: uuid }
+        name: { type: string }
+        myRole: { $ref: '#/components/schemas/Role' }
+        createdAt: { type: string, format: date-time }
+    ServerCreate:
+      type: object
+      required: [name]
+      properties:
+        name: { type: string, minLength: 1, maxLength: 50 }
+    JoinRequest:
+      type: object
+      required: [inviteCode]
+      properties:
+        inviteCode: { type: string }
+    Invite:
+      type: object
+      required: [code]
+      properties:
+        code: { type: string }
+    Channel:
+      type: object
+      required: [id, serverId, name, createdAt]
+      properties:
+        id: { type: string, format: uuid }
+        serverId: { type: string, format: uuid }
+        name: { type: string }
+        createdAt: { type: string, format: date-time }
+    ChannelCreate:
+      type: object
+      required: [name]
+      properties:
+        name:
+          type: string
+          minLength: 1
+          maxLength: 50
+          description: Unique dans le serveur.
+    Member:
+      type: object
+      required: [user, role, joinedAt]
+      properties:
+        user: { $ref: '#/components/schemas/User' }
+        role: { $ref: '#/components/schemas/Role' }
+        joinedAt: { type: string, format: date-time }
+    RoleUpdate:
+      type: object
+      required: [role]
+      properties:
+        role: { $ref: '#/components/schemas/Role' }
