@@ -1,0 +1,125 @@
+:host {
+  display: block;
+  height: 100dvh;
+}
+
+.layout {
+  --server-bar-width: 72px;
+  --channel-list-width: 220px;
+  --member-list-width: 200px;
+
+  display: grid;
+  grid-template-columns:
+    var(--server-bar-width)
+    var(--channel-list-width)
+    minmax(0, 1fr) 
+    var(--member-list-width);
+  grid-template-rows: minmax(0, 1fr);
+  height: 100%;
+}
+
+.block {
+  padding: var(--space-3);
+  color: var(--color-text);
+  outline: 1px dashed var(--color-border);
+  outline-offset: -1px;
+}
+
+.server-bar,
+.channel-list,
+.member-list {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  min-height: 0;
+  overflow-y: auto;
+  font-size: var(--font-size-s);
+}
+
+.server-bar {
+  background: var(--color-surface-raised);
+}
+
+.channel-list,
+.member-list {
+  background: var(--color-surface);
+}
+
+.chat {
+  display: flex;
+  flex-direction: column;
+  min-width: 0; 
+  min-height: 0;
+  background: var(--color-bg);
+}
+
+.chat-header {
+  display: flex;
+  flex: none;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+  border-bottom: 1px solid var(--color-border);
+}
+
+.messages {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow-y: auto;
+  overflow-wrap: anywhere;
+}
+
+.messages:focus-visible {
+  outline: 2px solid var(--color-focus-ring);
+  outline-offset: -2px;
+}
+
+.messages ul {
+  margin: var(--space-3) 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.messages li {
+  margin-bottom: var(--space-3);
+}
+
+.author {
+  font-weight: 600;
+}
+
+.time {
+  margin-left: var(--space-2);
+  color: var(--color-text-muted);
+  font-size: var(--font-size-s);
+}
+
+.message-input {
+  flex: none;
+  background: var(--color-surface-raised);
+}
+
+/* Boutons de thème temporaires. */
+.theme-buttons {
+  display: flex;
+  gap: var(--space-2);
+}
+
+.theme-buttons button {
+  padding: var(--space-1) var(--space-2);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-m);
+  background: var(--color-surface);
+  color: var(--color-text);
+  cursor: pointer;
+}
+
+.theme-buttons button[aria-pressed='true'] {
+  background: var(--color-accent);
+  color: var(--color-on-accent);
+}
+
+.theme-buttons button:focus-visible {
+  outline: 2px solid var(--color-focus-ring);
+  outline-offset: 2px;
+}

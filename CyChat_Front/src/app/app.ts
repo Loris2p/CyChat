@@ -1,9 +1,10 @@
 import { Component, inject, signal } from '@angular/core';
 import { RouterOutlet } from '@angular/router';
 import { ThemeService } from './core/theme/theme.service';
+import { ChatPage } from './chat-page/chat-page';
 
 @Component({
-  imports: [RouterOutlet],
+  imports: [RouterOutlet, ChatPage],
   selector: 'app-root',
   styleUrl: './app.css',
   templateUrl: './app.html',

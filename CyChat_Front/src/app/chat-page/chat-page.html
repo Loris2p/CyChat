@@ -1,0 +1,57 @@
+<div class="layout">
+  <nav class="block server-bar" aria-label="Serveurs">
+    <strong>ServerBar</strong>
+    <span>{{ serverCount() }} serveurs</span>
+  </nav>
+
+  <nav class="block channel-list" aria-label="Salons">
+    <strong>ChannelList</strong>
+    <span>{{ serverName() }}</span>
+  </nav>
+
+  <main class="chat">
+    <header class="block chat-header">
+      <strong>ChatHeader : # {{ channelName() }}</strong>
+
+      <!-- Boutons de thème TEMPORAIRES, à retirer quand le vrai sélecteur de thème existera. -->
+      <div class="theme-buttons" role="group" aria-label="Thème">
+        @for (t of themeModes; track t.mode) {
+          <button type="button" [attr.aria-pressed]="theme.mode() === t.mode" (click)="theme.set(t.mode)">
+            {{ t.label }}
+          </button>
+        }
+      </div>
+    </header>
+
+    <section class="block messages" #scroller aria-label="Messages" tabindex="0">
+      @switch (state()) {
+        @case ('loading') {
+          <p>Chargement…</p>
+        }
+        @case ('error') {
+          <p role="alert">Erreur : {{ errorMessage() }}</p>
+        }
+        @default {
+          <strong>MessageList ({{ messages().length }} messages)</strong>
+          <ul>
+            @for (m of messages(); track m.id) {
+              <li>
+                <span class="author">{{ authorName(m) }}</span>
+                <time class="time" [attr.datetime]="m.createdAt">{{ m.createdAt | date: 'HH:mm' }}</time>
+                <div>{{ m.content }}</div>
+              </li>
+            }
+          </ul>
+        }
+      }
+    </section>
+
+    <div class="block message-input">
+      <strong>MessageInput</strong>
+    </div>
+  </main>
+
+  <aside class="block member-list" aria-label="Membres">
+    <strong>MemberList</strong>
+  </aside>
+</div>
