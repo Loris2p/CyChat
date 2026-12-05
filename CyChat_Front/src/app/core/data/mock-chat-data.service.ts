@@ -1,0 +1,94 @@
+import { Injectable } from '@angular/core';
+import { Observable, defer, map, timer } from 'rxjs';
+import { Channel, Member, Message, MessagePage, Server, User } from '../models/chat.models';
+import { ApiError } from './api-error';
+import { ChatDataService } from './chat-data.service';
+import { CHANNELS, CURRENT_USER, MEMBERSHIPS, MESSAGES, ONLINE_USER_IDS, SERVERS, USERS } from './mock-data';
+
+export const MOCK_LATENCY_MS = 300;
+
+const DEFAULT_PAGE_SIZE = 50;
+const MAX_PAGE_SIZE = 100;
+const MAX_USER_IDS = 50;
+
+@Injectable()
+export class MockChatDataService extends ChatDataService {
+  getCurrentUser(): Observable<User> {
+    return this.respond(() => CURRENT_USER);
+  }
+
+  getMyServers(): Observable<Server[]> {
+    return this.respond(() => SERVERS);
+  }
+
+  getChannels(serverId: string): Observable<Channel[]> {
+    return this.respond(() => {
+      this.requireServer(serverId);
+      return CHANNELS.filter((c) => c.serverId === serverId);
+    });
+  }
+
+  getMembers(serverId: string): Observable<Member[]> {
+    return this.respond(() => {
+      this.requireServer(serverId);
+      return (MEMBERSHIPS[serverId] ?? []).flatMap((m) => {
+        const user = USERS.find((u) => u.id === m.userId);
+        return user ? [{ user, role: m.role, joinedAt: m.joinedAt }] : [];
+      });
+    });
+  }
+
+  getMessages(channelId: string, before?: string | null, limit = DEFAULT_PAGE_SIZE): Observable<MessagePage> {
+    return this.respond(() => {
+      if (!CHANNELS.some((c) => c.id === channelId)) {
+        throw new ApiError(404, `Salon introuvable : ${channelId}`);
+      }
+      if (limit < 1 || limit > MAX_PAGE_SIZE) {
+        throw new ApiError(400, `limit doit être compris entre 1 et ${MAX_PAGE_SIZE}`);
+      }
+
+      const all: Message[] = MESSAGES.filter((m) => m.channelId === channelId).sort((a, b) =>
+        b.createdAt.localeCompare(a.createdAt),
+      );
+
+      let start = 0;
+      if (before) {
+        const index = all.findIndex((m) => m.id === before);
+        if (index === -1) {
+          throw new ApiError(400, 'Curseur invalide');
+        }
+        start = index + 1;
+      }
+
+      const items = all.slice(start, start + limit);
+      const hasMore = start + limit < all.length;
+      return { items, nextCursor: hasMore ? items[items.length - 1].id : null };
+    });
+  }
+
+  getUsersByIds(ids: string[]): Observable<User[]> {
+    return this.respond(() => {
+      if (ids.length > MAX_USER_IDS) {
+        throw new ApiError(400, `${MAX_USER_IDS} identifiants au maximum`);
+      }
+      return USERS.filter((u) => ids.includes(u.id));
+    });
+  }
+
+  getOnlineUserIds(serverId: string): Observable<string[]> {
+    return this.respond(() => {
+      this.requireServer(serverId);
+      return ONLINE_USER_IDS[serverId] ?? [];
+    });
+  }
+
+  private requireServer(serverId: string): void {
+    if (!SERVERS.some((s) => s.id === serverId)) {
+      throw new ApiError(404, `Serveur introuvable : ${serverId}`);
+    }
+  }
+
+  private respond<T>(produce: () => T): Observable<T> {
+    return defer(() => timer(MOCK_LATENCY_MS).pipe(map(() => structuredClone(produce()))));
+  }
+}
