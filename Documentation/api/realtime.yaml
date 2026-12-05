@@ -1,0 +1,179 @@
+openapi: 3.0.3
+info:
+  title: CY Chat - Real-Time (SSE) API
+  version: 0.1.0
+  description: |
+    Flux d'événements en direct et présence. Un flux par utilisateur connecté, tous
+    serveurs confondus. Redis Pub/Sub assure la diffusion entre plusieurs instances. L'envoi de
+    messages reste en REST.
+
+    Format d'un événement SSE :
+
+    ```
+    id: <identifiant d'événement>
+    event: <type>
+    data: <JSON>
+
+    ```
+
+    Types d'événements : `message.created`, `message.deleted`, `channel.created`, `channel.updated`,
+    `channel.deleted`, `member.joined`, `member.left`, `presence.updated`. Chaque `data` est décrit
+    par un schéma de `components/schemas` portant le même nom.
+
+    Un commentaire (`: keepalive`) est envoyé toutes les 25 secondes pour garder la connexion ouverte.
+
+    Reconnexion : Redis Pub/Sub ne conserve rien. Après une coupure, le client se reconnecte puis
+    récupère l'historique manqué avec `GET /channels/{channelId}/messages`.
+    L'en-tête `Last-Event-ID` est accepté, mais n'est pas garanti de permettre un rejeu.
+servers:
+  - url: /api/v1
+    description: Derrière la passerelle (Spring Cloud Gateway)
+security:
+  - bearerAuth: []
+tags:
+  - name: Stream
+  - name: Presence
+
+paths:
+  /stream/events:
+    get:
+      tags: [Stream]
+      summary: Ouvrir le flux d'événements de l'utilisateur
+      description: |
+        L'utilisateur est considéré en ligne tant que ce flux est ouvert (clé Redis avec expiration,
+        renouvelée par le battement de cœur).
+      operationId: openEventStream
+      parameters:
+        - name: Last-Event-ID
+          in: header
+          required: false
+          schema: { type: string }
+      responses:
+        '200':
+          description: Flux SSE ouvert.
+          content:
+            text/event-stream:
+              schema:
+                type: string
+                description: Suite d'événements SSE (voir la description générale).
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '429': { $ref: '#/components/responses/TooManyRequests' }
+  /presence/servers/{serverId}:
+    parameters:
+      - name: serverId
+        in: path
+        required: true
+        schema: { type: string, format: uuid }
+    get:
+      tags: [Presence]
+      summary: Utilisateurs en ligne d'un serveur
+      description: |
+        État initial du panneau « en ligne / hors ligne » ; les changements suivants arrivent par
+        les événements `presence.updated`. Les membres hors ligne se déduisent de la liste des
+        membres du service User & Community.
+      operationId: getServerPresence
+      responses:
+        '200':
+          description: Identifiants des utilisateurs actuellement en ligne.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Presence' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+
+components:
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+      description: Jeton d'identité Firebase.
+  responses:
+    Unauthorized:
+      description: Jeton absent, invalide ou expiré.
+      content:
+        application/problem+json:
+          schema: { $ref: '#/components/schemas/Problem' }
+    Forbidden:
+      description: L'utilisateur n'est pas membre du serveur.
+      content:
+        application/problem+json:
+          schema: { $ref: '#/components/schemas/Problem' }
+    TooManyRequests:
+      description: Trop de connexions ouvertes pour cet utilisateur.
+      content:
+        application/problem+json:
+          schema: { $ref: '#/components/schemas/Problem' }
+  schemas:
+    Problem:
+      type: object
+      description: Erreur au format RFC 7807.
+      required: [title, status]
+      properties:
+        type: { type: string, format: uri-reference }
+        title: { type: string }
+        status: { type: integer }
+        detail: { type: string }
+        instance: { type: string }
+    Presence:
+      type: object
+      required: [serverId, onlineUserIds]
+      properties:
+        serverId: { type: string, format: uuid }
+        onlineUserIds:
+          type: array
+          items: { type: string, format: uuid }
+    message.created:
+      type: object
+      description: Nouveau message dans un salon dont l'utilisateur est membre.
+      required: [id, channelId, authorId, content, createdAt]
+      properties:
+        id: { type: string, format: uuid }
+        channelId: { type: string, format: uuid }
+        authorId: { type: string, format: uuid }
+        content: { type: string }
+        createdAt: { type: string, format: date-time }
+    message.deleted:
+      type: object
+      required: [id, channelId]
+      properties:
+        id: { type: string, format: uuid }
+        channelId: { type: string, format: uuid }
+    channel.created:
+      type: object
+      required: [id, serverId, name]
+      properties:
+        id: { type: string, format: uuid }
+        serverId: { type: string, format: uuid }
+        name: { type: string }
+    channel.updated:
+      type: object
+      required: [id, serverId, name]
+      properties:
+        id: { type: string, format: uuid }
+        serverId: { type: string, format: uuid }
+        name: { type: string }
+    channel.deleted:
+      type: object
+      required: [id, serverId]
+      properties:
+        id: { type: string, format: uuid }
+        serverId: { type: string, format: uuid }
+    member.joined:
+      type: object
+      required: [serverId, userId]
+      properties:
+        serverId: { type: string, format: uuid }
+        userId: { type: string, format: uuid }
+    member.left:
+      type: object
+      required: [serverId, userId]
+      properties:
+        serverId: { type: string, format: uuid }
+        userId: { type: string, format: uuid }
+    presence.updated:
+      type: object
+      required: [userId, online]
+      properties:
+        userId: { type: string, format: uuid }
+        online: { type: boolean }
