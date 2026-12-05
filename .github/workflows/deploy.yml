@@ -125,10 +125,15 @@ jobs:
           CLEVER_SECRET: ${{ secrets.CLEVER_SECRET }}
           APP_ID: ${{ vars[matrix.target.app_var] }}
         run: |
+          if [ -z "$CLEVER_TOKEN" ] || [ -z "$CLEVER_SECRET" ]; then
+            echo "Error: GitHub secrets CLEVER_TOKEN / CLEVER_SECRET are missing."
+            exit 1
+          fi
           if [ -z "$APP_ID" ]; then
             echo "Error: GitHub variable ${{ matrix.target.app_var }} is empty or not set."
             exit 1
           fi
           git checkout -B main
+          clever login --token "$CLEVER_TOKEN" --secret "$CLEVER_SECRET"
           clever link "$APP_ID"
           clever deploy --branch main --same-commit-policy rebuild --force
