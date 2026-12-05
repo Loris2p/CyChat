@@ -1,3 +1,5 @@
 .vscode
 /CyChat_Front/node_modules
 .angular/
+.env
+.clever.json

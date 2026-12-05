@@ -1,0 +1,38 @@
+global:
+  scrape_interval: 15s
+  evaluation_interval: 15s
+
+scrape_configs:
+  - job_name: 'prometheus'
+    static_configs:
+      - targets: ['localhost:9090']
+
+  - job_name: 'cychat-gateway'
+    scheme: https
+    metrics_path: '/actuator/prometheus'
+    static_configs:
+      - targets: ['app-7a32ea9e-28aa-4aa3-b1cf-b3c6b219c2ce.cleverapps.io']
+
+  - job_name: 'cychat-user'
+    scheme: https
+    metrics_path: '/actuator/prometheus'
+    static_configs:
+      - targets: ['app-6aed67e8-1987-4108-82ad-4f8ca78bc0e7.cleverapps.io']
+
+  - job_name: 'cychat-messaging'
+    scheme: https
+    metrics_path: '/actuator/prometheus'
+    static_configs:
+      - targets: ['app-a081fcae-1de9-4cd9-8f07-f9c1756569e5.cleverapps.io']
+
+  - job_name: 'cychat-sse'
+    scheme: https
+    metrics_path: '/actuator/prometheus'
+    static_configs:
+      - targets: ['app-a29ba2e2-74a7-4ee0-9abe-d4d8ad49252d.cleverapps.io']
+
+  - job_name: 'cychat-ai-moderation'
+    scheme: https
+    metrics_path: '/actuator/prometheus'
+    static_configs:
+      - targets: ['app-a54d6249-6fca-4b78-aca2-5cb7fe936a08.cleverapps.io']

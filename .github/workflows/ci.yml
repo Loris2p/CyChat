@@ -1,0 +1,94 @@
+name: CI
+
+on:
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+
+jobs:
+  frontend:
+    name: Frontend Angular Build
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: CyChat_Front
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+          cache: npm
+          cache-dependency-path: CyChat_Front/package-lock.json
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Build production bundle
+        run: npm run build
+
+  backend-java:
+    name: Java ${{ matrix.service }}
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        service: [gateway, user, messaging, sse]
+    defaults:
+      run:
+        working-directory: CyChat_backend/${{ matrix.service }}
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Java 25
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '25'
+          cache: maven
+
+      - name: Build and test
+        run: |
+          chmod +x mvnw
+          ./mvnw -B test
+
+  backend-python:
+    name: Python ai-moderation
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: CyChat_backend/ai-moderation
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Python 3.12
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+          cache: pip
+          cache-dependency-path: CyChat_backend/ai-moderation/requirements.txt
+
+      - name: Install dependencies
+        run: pip install -r requirements.txt
+
+      - name: Syntax check
+        run: python -m py_compile app/main.py
+
+  monitoring:
+    name: Monitoring Docker & Prometheus Config
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Build Prometheus image and validate config
+        run: |
+          docker build -t cychat-prometheus monitoring/prometheus
+          docker run --rm --entrypoint promtool cychat-prometheus check config /etc/prometheus/prometheus.yml
+
+      - name: Build Grafana image
+        run: docker build -t cychat-grafana monitoring/grafana

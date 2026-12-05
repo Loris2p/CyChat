@@ -1,0 +1,134 @@
+name: Deploy to Clever Cloud
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+    inputs:
+      target:
+        description: 'Service à déployer'
+        required: true
+        default: 'all'
+        type: choice
+        options:
+          - all
+          - front
+          - gateway
+          - user
+          - messaging
+          - sse
+          - ai-moderation
+          - prometheus
+          - grafana
+
+jobs:
+  detect:
+    name: Detect services to deploy
+    runs-on: ubuntu-latest
+    outputs:
+      services: ${{ steps.filter.outputs.services }}
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Compute target services
+        id: filter
+        shell: bash
+        run: |
+          ALL_JSON='[
+            {"service":"front","app_var":"CLEVER_APP_FRONT"},
+            {"service":"gateway","app_var":"CLEVER_APP_GATEWAY"},
+            {"service":"user","app_var":"CLEVER_APP_USER"},
+            {"service":"messaging","app_var":"CLEVER_APP_MESSAGING"},
+            {"service":"sse","app_var":"CLEVER_APP_SSE"},
+            {"service":"ai-moderation","app_var":"CLEVER_APP_AI_MODERATION"},
+            {"service":"prometheus","app_var":"CLEVER_APP_PROMETHEUS"},
+            {"service":"grafana","app_var":"CLEVER_APP_GRAFANA"}
+          ]'
+
+          if [ "${{ github.event_name }}" = "workflow_dispatch" ]; then
+            TARGET="${{ inputs.target }}"
+            if [ "$TARGET" = "all" ]; then
+              RESULT=$(echo "$ALL_JSON" | jq -c '.')
+            else
+              RESULT=$(echo "$ALL_JSON" | jq -c --arg t "$TARGET" '[.[] | select(.service == $t)]')
+            fi
+          else
+            BEFORE="${{ github.event.before }}"
+            AFTER="${{ github.sha }}"
+
+            if [ "$BEFORE" = "0000000000000000000000000000000000000000" ] || ! git cat-file -e "${BEFORE}^{commit}" 2>/dev/null; then
+              if git rev-parse --verify HEAD~1 >/dev/null 2>&1; then
+                CHANGED=$(git diff --name-only HEAD~1 "$AFTER")
+              else
+                CHANGED="ALL"
+              fi
+            else
+              CHANGED=$(git diff --name-only "$BEFORE" "$AFTER")
+            fi
+
+            if [ "$CHANGED" = "ALL" ]; then
+              RESULT=$(echo "$ALL_JSON" | jq -c '.')
+            else
+              RESULT='[]'
+              add_if_changed() {
+                local path_prefix="$1"
+                local service_name="$2"
+                local app_var="$3"
+                if echo "$CHANGED" | grep -q "^${path_prefix}"; then
+                  RESULT=$(echo "$RESULT" | jq -c --arg s "$service_name" --arg v "$app_var" '. + [{"service":$s,"app_var":$v}]')
+                fi
+              }
+
+              add_if_changed "CyChat_Front/" "front" "CLEVER_APP_FRONT"
+              add_if_changed "CyChat_backend/gateway/" "gateway" "CLEVER_APP_GATEWAY"
+              add_if_changed "CyChat_backend/user/" "user" "CLEVER_APP_USER"
+              add_if_changed "CyChat_backend/messaging/" "messaging" "CLEVER_APP_MESSAGING"
+              add_if_changed "CyChat_backend/sse/" "sse" "CLEVER_APP_SSE"
+              add_if_changed "CyChat_backend/ai-moderation/" "ai-moderation" "CLEVER_APP_AI_MODERATION"
+              add_if_changed "monitoring/prometheus/" "prometheus" "CLEVER_APP_PROMETHEUS"
+              add_if_changed "monitoring/grafana/" "grafana" "CLEVER_APP_GRAFANA"
+            fi
+          fi
+
+          echo "Services selected: $RESULT"
+          echo "services=$RESULT" >> "$GITHUB_OUTPUT"
+
+  deploy:
+    name: Deploy ${{ matrix.target.service }}
+    needs: detect
+    if: needs.detect.outputs.services != '[]'
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        target: ${{ fromJson(needs.detect.outputs.services) }}
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+
+      - name: Install Clever Tools CLI
+        run: npm install -g clever-tools
+
+      - name: Deploy ${{ matrix.target.service }} to Clever Cloud
+        env:
+          CLEVER_TOKEN: ${{ secrets.CLEVER_TOKEN }}
+          CLEVER_SECRET: ${{ secrets.CLEVER_SECRET }}
+          APP_ID: ${{ vars[matrix.target.app_var] }}
+        run: |
+          if [ -z "$APP_ID" ]; then
+            echo "Error: GitHub variable ${{ matrix.target.app_var }} is empty or not set."
+            exit 1
+          fi
+          git checkout -B main
+          clever link "$APP_ID"
+          clever deploy --branch main --same-commit-policy rebuild --force
