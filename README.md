@@ -30,9 +30,11 @@ Tous les services et add-ons Clever Cloud sont regroupés dans la console sous l
   - [ADR-0004 : Technologie de la base des messages (PostgreSQL)](Documentation/ADR/0004-technologie-base-messages.md)
   - [ADR-0005 : Authentification externalisée avec Firebase](Documentation/ADR/0005-authentification-firebase.md)
   - [ADR-0006 : Stockage des fichiers (Cellar)](Documentation/ADR/0006-stockage-fichiers-cellar.md)
+  - [ADR-0007 : Mise à jour en direct par SSE et Redis](Documentation/ADR/0007-mise-a-jour-en-direct-sse.md)
 - **Spécifications OpenAPI :**
   - [user-community.yaml](Documentation/api/user-community.yaml)
   - [messaging.yaml](Documentation/api/messaging.yaml)
+  - [realtime.yaml](Documentation/api/realtime.yaml)
 
 ## Dépendance externe : Firebase Authentication
 
