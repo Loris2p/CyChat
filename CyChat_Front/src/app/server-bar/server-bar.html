@@ -1,0 +1,30 @@
+<nav aria-label="Serveurs">
+  <ul>
+    @for (server of servers(); track server.id) {
+      <li>
+        <button
+          type="button"
+          class="server"
+          [class.active]="server.id === activeServerId()"
+          [attr.aria-current]="server.id === activeServerId() ? 'true' : null"
+          [attr.aria-label]="server.name"
+          [attr.title]="server.name"
+          (click)="serverSelected.emit(server.id)"
+        >
+          <span aria-hidden="true">{{ initials(server.name) }}</span>
+        </button>
+      </li>
+    }
+    <li>
+      <button
+        type="button"
+        class="server add"
+        aria-label="Créer ou rejoindre un serveur"
+        title="Créer ou rejoindre un serveur"
+        (click)="addRequested.emit()"
+      >
+        <span aria-hidden="true">+</span>
+      </button>
+    </li>
+  </ul>
+</nav>
