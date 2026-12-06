@@ -2,6 +2,7 @@ package org.cychat.user.service;
 
 import org.cychat.user.dto.InviteResponse;
 import org.cychat.user.dto.ServerResponse;
+import org.cychat.user.event.DomainEvent;
 import org.cychat.user.exception.ConflictException;
 import org.cychat.user.exception.ForbiddenException;
 import org.cychat.user.exception.ResourceNotFoundException;
@@ -13,6 +14,7 @@ import org.cychat.user.model.User;
 import org.cychat.user.repository.ChannelRepository;
 import org.cychat.user.repository.MemberRepository;
 import org.cychat.user.repository.ServerRepository;
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.security.oauth2.jwt.Jwt;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -33,17 +35,20 @@ public class ServerService {
     private final ServerRepository serverRepository;
     private final ChannelRepository channelRepository;
     private final MemberRepository memberRepository;
+    private final ApplicationEventPublisher eventPublisher;
 
     public ServerService(
             UserService userService,
             ServerRepository serverRepository,
             ChannelRepository channelRepository,
-            MemberRepository memberRepository
+            MemberRepository memberRepository,
+            ApplicationEventPublisher eventPublisher
     ) {
         this.userService = userService;
         this.serverRepository = serverRepository;
         this.channelRepository = channelRepository;
         this.memberRepository = memberRepository;
+        this.eventPublisher = eventPublisher;
     }
 
     @Transactional
@@ -70,7 +75,11 @@ public class ServerService {
                 .orElseThrow(() -> new ResourceNotFoundException("Invalid invite code"));
 
         Member member = memberRepository.findByIdServerIdAndIdUserId(server.getId(), currentUser.getId())
-                .orElseGet(() -> memberRepository.save(new Member(server, currentUser, Role.MEMBER)));
+                .orElseGet(() -> {
+                    Member created = memberRepository.save(new Member(server, currentUser, Role.MEMBER));
+                    eventPublisher.publishEvent(DomainEvent.memberJoined(server.getId(), currentUser.getId()));
+                    return created;
+                });
 
         return ServerResponse.from(server, member.getRole());
     }
@@ -97,6 +106,7 @@ public class ServerService {
         }
 
         memberRepository.delete(member);
+        eventPublisher.publishEvent(DomainEvent.memberLeft(serverId, currentUser.getId()));
     }
 
     @Transactional

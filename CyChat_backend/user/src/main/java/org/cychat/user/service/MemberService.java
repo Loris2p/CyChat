@@ -1,12 +1,14 @@
 package org.cychat.user.service;
 
 import org.cychat.user.dto.MemberResponse;
+import org.cychat.user.event.DomainEvent;
 import org.cychat.user.exception.ConflictException;
 import org.cychat.user.exception.ResourceNotFoundException;
 import org.cychat.user.model.Member;
 import org.cychat.user.model.Role;
 import org.cychat.user.model.User;
 import org.cychat.user.repository.MemberRepository;
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.security.oauth2.jwt.Jwt;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -20,15 +22,18 @@ public class MemberService {
     private final UserService userService;
     private final ServerService serverService;
     private final MemberRepository memberRepository;
+    private final ApplicationEventPublisher eventPublisher;
 
     public MemberService(
             UserService userService,
             ServerService serverService,
-            MemberRepository memberRepository
+            MemberRepository memberRepository,
+            ApplicationEventPublisher eventPublisher
     ) {
         this.userService = userService;
         this.serverService = serverService;
         this.memberRepository = memberRepository;
+        this.eventPublisher = eventPublisher;
     }
 
     @Transactional
@@ -76,5 +81,6 @@ public class MemberService {
         }
 
         memberRepository.delete(target);
+        eventPublisher.publishEvent(DomainEvent.memberLeft(serverId, targetUserId));
     }
 }

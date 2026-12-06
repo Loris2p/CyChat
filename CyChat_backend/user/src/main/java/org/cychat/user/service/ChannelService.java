@@ -1,12 +1,14 @@
 package org.cychat.user.service;
 
 import org.cychat.user.dto.ChannelResponse;
+import org.cychat.user.event.DomainEvent;
 import org.cychat.user.exception.ConflictException;
 import org.cychat.user.exception.ResourceNotFoundException;
 import org.cychat.user.model.Channel;
 import org.cychat.user.model.Server;
 import org.cychat.user.model.User;
 import org.cychat.user.repository.ChannelRepository;
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.security.oauth2.jwt.Jwt;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -20,15 +22,18 @@ public class ChannelService {
     private final UserService userService;
     private final ServerService serverService;
     private final ChannelRepository channelRepository;
+    private final ApplicationEventPublisher eventPublisher;
 
     public ChannelService(
             UserService userService,
             ServerService serverService,
-            ChannelRepository channelRepository
+            ChannelRepository channelRepository,
+            ApplicationEventPublisher eventPublisher
     ) {
         this.userService = userService;
         this.serverService = serverService;
         this.channelRepository = channelRepository;
+        this.eventPublisher = eventPublisher;
     }
 
     @Transactional
@@ -54,6 +59,7 @@ public class ChannelService {
         }
 
         Channel channel = channelRepository.save(new Channel(server, normalizedName));
+        eventPublisher.publishEvent(DomainEvent.channelCreated(channel.getId(), serverId, channel.getName()));
         return ChannelResponse.from(channel);
     }
 
@@ -73,7 +79,9 @@ public class ChannelService {
         }
 
         channel.setName(normalizedName);
-        return ChannelResponse.from(channelRepository.save(channel));
+        Channel saved = channelRepository.save(channel);
+        eventPublisher.publishEvent(DomainEvent.channelUpdated(saved.getId(), serverId, saved.getName()));
+        return ChannelResponse.from(saved);
     }
 
     @Transactional
@@ -82,7 +90,9 @@ public class ChannelService {
         Channel channel = channelRepository.findById(channelId)
                 .orElseThrow(() -> new ResourceNotFoundException("Channel not found: " + channelId));
 
-        serverService.requireAdmin(channel.getServer().getId(), currentUser.getId());
+        UUID serverId = channel.getServer().getId();
+        serverService.requireAdmin(serverId, currentUser.getId());
         channelRepository.delete(channel);
+        eventPublisher.publishEvent(DomainEvent.channelDeleted(channel.getId(), serverId));
     }
 }
