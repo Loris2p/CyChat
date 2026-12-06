@@ -6,10 +6,14 @@
     (addRequested)="onAddRequested()"
   />
 
-  <nav class="block channel-list" aria-label="Salons">
-    <strong>ChannelList</strong>
-    <span>{{ activeServer()?.name }}</span>
-  </nav>
+  <channel-list
+    [serverName]="activeServer()?.name ?? ''"
+    [channels]="channels()"
+    [activeChannelId]="activeChannelId()"
+    [currentUser]="currentUser()"
+    [loading]="state() === 'loading'"
+    (channelSelected)="onChannelSelected($event)"
+  />
 
   <main class="chat">
     <header class="block chat-header">
