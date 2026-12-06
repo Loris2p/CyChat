@@ -14,7 +14,7 @@
     var(--channel-list-width)
     minmax(0, 1fr) 
     var(--member-list-width);
-  grid-template-rows: minmax(0, 1fr);
+  grid-template-rows: minmax(0, 1fr); 
   height: 100%;
 }
 
@@ -25,7 +25,6 @@
   outline-offset: -1px;
 }
 
-.server-bar,
 .channel-list,
 .member-list {
   display: flex;
@@ -34,10 +33,6 @@
   min-height: 0;
   overflow-y: auto;
   font-size: var(--font-size-s);
-}
-
-.server-bar {
-  background: var(--color-surface-raised);
 }
 
 .channel-list,
