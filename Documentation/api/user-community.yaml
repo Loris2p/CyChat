@@ -303,6 +303,7 @@ paths:
         '401': { $ref: '#/components/responses/Unauthorized' }
         '403': { $ref: '#/components/responses/Forbidden' }
         '404': { $ref: '#/components/responses/NotFound' }
+        '409': { $ref: '#/components/responses/Conflict' }
     delete:
       tags: [Members]
       summary: Retirer un membre (administrateur)
@@ -312,6 +313,7 @@ paths:
         '401': { $ref: '#/components/responses/Unauthorized' }
         '403': { $ref: '#/components/responses/Forbidden' }
         '404': { $ref: '#/components/responses/NotFound' }
+        '409': { $ref: '#/components/responses/Conflict' }
 
   /internal/channels/{channelId}/members/{userId}:
     parameters:
@@ -337,6 +339,26 @@ paths:
                 properties:
                   allowed: { type: boolean }
                   role: { $ref: '#/components/schemas/Role' }
+
+  /internal/users/{userId}/servers:
+    parameters:
+      - $ref: '#/components/parameters/UserId'
+    get:
+      tags: [Internal]
+      summary: Identifiants des serveurs dont un utilisateur est membre
+      description: |
+        Utilisé par le service Real-Time (SSE) pour filtrer les événements temps réel
+        et évaluer l'accès à la présence par serveur.
+      operationId: listUserServerIds
+      security: []
+      responses:
+        '200':
+          description: Liste des identifiants de serveurs.
+          content:
+            application/json:
+              schema:
+                type: array
+                items: { type: string, format: uuid }
 
 components:
   securitySchemes:

@@ -20,6 +20,11 @@ info:
     `channel.deleted`, `member.joined`, `member.left`, `presence.updated`. Chaque `data` est décrit
     par un schéma de `components/schemas` portant le même nom.
 
+    Contrat Redis Pub/Sub (entre les services producteurs et `cychat-sse`) :
+    - Canal Redis : `cychat:events`
+    - Enveloppe JSON publiée après commit transactionnel :
+      `{"event": "<type>", "serverId": "<uuid>", "data": { ... }}`
+
     Un commentaire (`: keepalive`) est envoyé toutes les 25 secondes pour garder la connexion ouverte.
 
     Reconnexion : Redis Pub/Sub ne conserve rien. Après une coupure, le client se reconnecte puis
