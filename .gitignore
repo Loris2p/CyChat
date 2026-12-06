@@ -2,4 +2,6 @@
 /CyChat_Front/node_modules
 .angular/
 .env
+.env.*
+!.env.example
 .clever.json

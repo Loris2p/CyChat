@@ -10,7 +10,7 @@ Tous les services et add-ons Clever Cloud sont regroupés dans la console sous l
 |---|---|---|---|
 | **Front-End** (`cychat-front`) | `CyChat_Front/` | Angular 22 / Static | — |
 | **API Gateway** (`cychat-gateway`) | `CyChat_backend/gateway/` | Java 25, Spring Boot 4.2 (WebFlux) / Docker | `cychat-redis`, `cychat-config` |
-| **User & Community** (`cychat-user`) | `CyChat_backend/user/` | Java 25, Spring Boot 4.2 (Web) / Docker | `CyChatPG` (BDD générale), `cychat-redis`, `cychat-config` |
+| **User & Community** (`cychat-user`) | `CyChat_backend/user/` | Java 25, Spring Boot 4.2 (Web) / Docker | `cychat-pg-general` (BDD générale), `cychat-redis`, `cychat-config` |
 | **Messaging** (`cychat-messaging`) | `CyChat_backend/messaging/` | Java 25, Spring Boot 4.2 (Web) / Docker | `cychat-pg-messages` (BDD messages), `cychat-redis`, `cychat-config` |
 | **Real-Time SSE** (`cychat-sse`) | `CyChat_backend/sse/` | Java 25, Spring Boot 4.2 (WebFlux) / Docker | `cychat-redis`, `cychat-config` |
 | **AI Moderation** (`cychat-ai-moderation`) | `CyChat_backend/ai-moderation/` | Python 3.12, FastAPI / Docker | `cychat-redis`, `cychat-config` |
@@ -18,7 +18,7 @@ Tous les services et add-ons Clever Cloud sont regroupés dans la console sous l
 | **Grafana** (`cychat-grafana`) | `monitoring/grafana/` | Grafana / Docker (port `3000`) | — |
 
 ### Isolation des données & communication
-- **Séparation stricte des bases PostgreSQL** ([ADR-0003](Documentation/ADR/0003-deux-bases-de-donnees.md), [ADR-0004](Documentation/ADR/0004-technologie-base-messages.md)) : seul `cychat-user` accède à la base générale (`CyChatPG`), et seul `cychat-messaging` accède à la base des messages (`cychat-pg-messages`). Les références croisées utilisent uniquement des UUID internes.
+- **Séparation stricte des bases PostgreSQL** ([ADR-0003](Documentation/ADR/0003-deux-bases-de-donnees.md), [ADR-0004](Documentation/ADR/0004-technologie-base-messages.md)) : seul `cychat-user` accède à la base générale (`cychat-pg-general`), et seul `cychat-messaging` accède à la base des messages (`cychat-pg-messages`). Les références croisées utilisent uniquement des UUID internes.
 - **Temps réel & événements** : l'add-on Redis unique (`cychat-redis`) assure à la fois **Redis Pub/Sub** (diffusion vers `cychat-sse`), **Redis Streams** (Event Broker asynchrone : `message.*`, `user.deleted`) et le rate limiting de la Gateway.
 - **Configuration partagée** : l'add-on `cychat-config` (*Configuration Provider*) injecte les variables communes (`FIREBASE_PROJECT_ID`, `CORS_ALLOWED_ORIGINS`, `*_SERVICE_URL`) dans les microservices backend.
 
@@ -48,21 +48,30 @@ Conformément à l'[ADR-0005](Documentation/ADR/0005-authentification-firebase.m
 - **Frontend :** Node.js 24 (ou 22+) et npm
 - **Microservices Java :** JDK 25 (Maven Wrapper `./mvnw` inclus dans chaque service)
 - **AI Moderation :** Python 3.12+
-- **Accès aux variables Clever Cloud :** `clever-tools` (`npm install -g clever-tools`, puis `clever login`)
+- **Secrets & variables d'env :** fournis par l'administrateur Clever Cloud (aucun accès à la console Clever Cloud requis pour coder)
 
-### Charger les variables d'environnement Clever Cloud sans `.env` committé
-Ne committez **jamais** de fichier `.env` ni d'identifiants (`.env` et `.clever.json` sont dans `.gitignore`). Pour charger les variables d'un service dans votre shell local :
+### Utiliser les secrets et variables en local (sans accès Clever Cloud)
+Ne committez **jamais** de fichier `.env`, de clé privée Firebase ni de `.clever.json` (`.env`, `.env.*` et `.clever.json` sont ignorés dans `.gitignore` ; seul [`.env.example`](.env.example) est versionné comme modèle vide).
 
-```bash
-eval "$(clever env --app <APP_ID> -F shell)"
-```
+1. **Récupérer le `.env` unique auprès de l'administrateur :** demandez à l'administrateur Clever Cloud (Loris) le fichier `.env` prêt à l'emploi (transmis hors Git) et placez-le à la racine du dépôt sous le nom `.env`.
+   - Pour éviter toute collision entre les deux PostgreSQL en local, ce fichier utilise `PG_GENERAL_*` (pour `user`) et `PG_MESSAGES_*` (pour `messaging`).
+   - Les `application.properties` des microservices sont **déjà pré-configurés** avec le fallback automatique `${PG_GENERAL_*:${POSTGRESQL_ADDON_*}}` et `${PG_MESSAGES_*:${POSTGRESQL_ADDON_*}}` : votre code fonctionne à l'identique en local et sur Clever Cloud.
+2. **Charger `.env` avant de lancer le service :**
+   - **Linux / macOS (`bash` / `zsh`) :**
+     ```bash
+     set -a && source .env && set +a
+     ```
+   - **Windows (`PowerShell`) :**
+     ```powershell
+     Get-Content .env | ForEach-Object { if ($_ -match '^([^#=]+)=(.*)$') { [Environment]::SetEnvironmentVariable($matches[1].Trim(), $matches[2].Trim().Trim('"'), 'Process') } }
+     ```
+   - **IntelliJ IDEA :** dans *Run / Debug Configurations → Environment variables*, sélectionnez le fichier `.env` à la racine.
+   - **Python (`ai-moderation`) :**
+     ```bash
+     uvicorn app.main:app --reload --port 8080 --env-file ../../.env
+     ```
 
-> **Piège JDBC PostgreSQL sur Clever Cloud :** dans `application.properties`, ne passez pas `${POSTGRESQL_ADDON_URI}` directement à `spring.datasource.url`. Construisez l'URL JDBC avec les variables séparées :
-> ```properties
-> spring.datasource.url=jdbc:postgresql://${POSTGRESQL_ADDON_HOST}:${POSTGRESQL_ADDON_PORT}/${POSTGRESQL_ADDON_DB}
-> spring.datasource.username=${POSTGRESQL_ADDON_USER}
-> spring.datasource.password=${POSTGRESQL_ADDON_PASSWORD}
-> ```
+> **Piège JDBC PostgreSQL sur Clever Cloud :** dans `application.properties`, ne passez jamais `${POSTGRESQL_ADDON_URI}` directement à `spring.datasource.url` (format non JDBC). Les 4 `application.properties` utilisent déjà les variables séparées (`*_HOST`, `*_PORT`, `*_DB`, `*_USER`, `*_PASSWORD`).
 
 ### Lancer un service localement
 - **Frontend :**
@@ -75,6 +84,8 @@ eval "$(clever env --app <APP_ID> -F shell)"
   ```bash
   cd CyChat_backend/<service>
   ./mvnw spring-boot:run
+  # Pour lancer plusieurs services Java en même temps, surchargez PORT :
+  # PORT=8081 ./mvnw spring-boot:run
   ```
 - **AI Moderation (Python / FastAPI) :**
   ```bash
