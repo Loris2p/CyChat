@@ -3,13 +3,14 @@ import { Observable, defer, map, timer } from 'rxjs';
 import { Channel, Member, Message, MessagePage, Server, User } from '../models/chat.models';
 import { ApiError } from './api-error';
 import { ChatDataService } from './chat-data.service';
-import { CHANNELS, CURRENT_USER, MEMBERSHIPS, MESSAGES, ONLINE_USER_IDS, SERVERS, USERS } from './mock-data';
+import { CHANNELS, CURRENT_USER, JOINABLE_SERVERS, MEMBERSHIPS, MESSAGES, ONLINE_USER_IDS, SERVERS, USERS } from './mock-data';
 
 export const MOCK_LATENCY_MS = 300;
 
 const DEFAULT_PAGE_SIZE = 50;
 const MAX_PAGE_SIZE = 100;
 const MAX_USER_IDS = 50;
+const MAX_SERVER_NAME = 50;
 
 @Injectable()
 export class MockChatDataService extends ChatDataService {
@@ -79,6 +80,41 @@ export class MockChatDataService extends ChatDataService {
     return this.respond(() => {
       this.requireServer(serverId);
       return ONLINE_USER_IDS[serverId] ?? [];
+    });
+  }
+
+    createServer(name: string): Observable<Server> {
+    return this.respond(() => {
+      const trimmed = name.trim();
+      if (!trimmed || trimmed.length > MAX_SERVER_NAME) {
+        throw new ApiError(400, `Le nom est obligatoire (${MAX_SERVER_NAME} caractères au maximum).`);
+      }
+      const now = new Date().toISOString();
+      const server: Server = { id: crypto.randomUUID(), name: trimmed, myRole: 'ADMIN', createdAt: now };
+      SERVERS.push(server);
+      CHANNELS.push({ id: crypto.randomUUID(), serverId: server.id, name: 'general', createdAt: now });
+      MEMBERSHIPS[server.id] = [{ userId: CURRENT_USER.id, role: 'ADMIN', joinedAt: now }];
+      ONLINE_USER_IDS[server.id] = [CURRENT_USER.id];
+      return server;
+    });
+  }
+
+  joinServer(inviteCode: string): Observable<Server> {
+    return this.respond(() => {
+      const code = inviteCode.trim().toUpperCase();
+      const joinable = JOINABLE_SERVERS.find((j) => j.code === code);
+      if (!joinable) {
+        throw new ApiError(404, "Code d'invitation invalide.");
+      }
+      const existing = SERVERS.find((s) => s.id === joinable.server.id);
+      if (existing) {
+        return existing;
+      }
+      SERVERS.push({ ...joinable.server });
+      CHANNELS.push(...joinable.channels);
+      MEMBERSHIPS[joinable.server.id] = [...joinable.memberships];
+      ONLINE_USER_IDS[joinable.server.id] = [...joinable.onlineUserIds];
+      return joinable.server;
     });
   }
 

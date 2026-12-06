@@ -1,0 +1,57 @@
+<dialog #dialog aria-labelledby="server-dialog-title" (click)="onDialogClick($event)">
+  <header>
+    <h2 id="server-dialog-title">Ajouter un serveur</h2>
+    <button type="button" class="close" aria-label="Fermer" (click)="close()">
+      <span aria-hidden="true">×</span>
+    </button>
+  </header>
+
+  <section aria-labelledby="create-title">
+    <h3 id="create-title">Créer un serveur</h3>
+    <form [formGroup]="createForm" (ngSubmit)="create()" novalidate>
+      <label for="server-name">Nom du serveur</label>
+      <input
+        id="server-name"
+        type="text"
+        formControlName="name"
+        maxlength="50"
+        autocomplete="off"
+        autofocus
+        [attr.aria-invalid]="createForm.controls.name.invalid && createForm.controls.name.touched"
+        aria-describedby="server-name-error"
+      />
+      <p id="server-name-error" class="error" role="alert">
+        @if (createForm.controls.name.invalid && createForm.controls.name.touched) {
+          Le nom est obligatoire (50 caractères au maximum).
+        }
+        {{ createError() }}
+      </p>
+      <button type="submit" class="primary" [disabled]="pending()">Créer</button>
+    </form>
+  </section>
+
+  <hr />
+
+  <section aria-labelledby="join-title">
+    <h3 id="join-title">Rejoindre un serveur</h3>
+    <form [formGroup]="joinForm" (ngSubmit)="join()" novalidate>
+      <label for="invite-code">Code d'invitation</label>
+      <input
+        id="invite-code"
+        type="text"
+        formControlName="code"
+        autocomplete="off"
+        autocapitalize="characters"
+        [attr.aria-invalid]="joinForm.controls.code.invalid && joinForm.controls.code.touched"
+        aria-describedby="invite-code-error"
+      />
+      <p id="invite-code-error" class="error" role="alert">
+        @if (joinForm.controls.code.invalid && joinForm.controls.code.touched) {
+          Saisis le code d'invitation reçu.
+        }
+        {{ joinError() }}
+      </p>
+      <button type="submit" class="primary" [disabled]="pending()">Rejoindre</button>
+    </form>
+  </section>
+</dialog>

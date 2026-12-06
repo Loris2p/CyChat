@@ -22,4 +22,10 @@ export abstract class ChatDataService {
 
   //GET /presence/servers/{serverId}
   abstract getOnlineUserIds(serverId: string): Observable<string[]>;
+
+  //POST /servers 
+  abstract createServer(name: string): Observable<Server>;
+
+  //POST /servers/join 
+  abstract joinServer(inviteCode: string): Observable<Server>;
 }

@@ -3,13 +3,6 @@ import { Channel, Message, Role, Server, User } from '../models/chat.models';
 //Fabrique un identifiant de la forme d'un UUID à partir d'un entier.
 const id = (n: number): string => `00000000-0000-4000-8000-${n.toString(16).padStart(12, '0')}`;
 
-/** Petit avatar en SVG intégré, pour tester le cas « avec avatarUrl » sans dépendre du réseau. */
-const svgAvatar = (color: string): string =>
-  'data:image/svg+xml,' +
-  encodeURIComponent(
-    `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 40 40"><circle cx="20" cy="20" r="20" fill="${color}"/></svg>`,
-  );
-
 // ---------------------------------------------------------------------------
 // Utilisateurs 
 // ---------------------------------------------------------------------------
@@ -17,7 +10,7 @@ export const ANA: User = { id: id(1), pseudo: 'ana', avatarUrl: null, createdAt:
 export const TOM: User = { id: id(2), pseudo: 'tom', avatarUrl: null, createdAt: '2026-11-20T09:05:00Z' };
 export const LEA: User = { id: id(3), pseudo: 'lea', avatarUrl: null, createdAt: '2026-11-21T10:00:00Z' };
 export const SAM: User = { id: id(4), pseudo: 'sam', avatarUrl: null, createdAt: '2026-11-22T11:30:00Z' };
-export const ZOE: User = { id: id(5), pseudo: 'zoe', avatarUrl: svgAvatar('#9d8cff'), createdAt: '2026-11-23T08:15:00Z' };
+export const ZOE: User = { id: id(5), pseudo: 'zoe', avatarUrl: null, createdAt: '2026-11-23T08:15:00Z' };
 
 export const USERS: User[] = [ANA, TOM, LEA, SAM, ZOE];
 export const CURRENT_USER: User = ANA;
@@ -84,12 +77,40 @@ export const MEMBERSHIPS: Record<string, MembershipSeed[]> = {
   ],
 };
 
-//3 en ligne et 2 hors ligne dans le premier serveur
 export const ONLINE_USER_IDS: Record<string, string[]> = {
   [SG_ID]: [ANA.id, TOM.id, LEA.id],
   [CC_ID]: [ANA.id, SAM.id],
   [RS_ID]: [ANA.id],
 };
+
+const OSS_ID = id(104);
+const OSS_GENERAL = id(208);
+const OSS_IDEAS = id(209);
+
+export interface JoinableServerSeed {
+  code: string;
+  server: Server;
+  channels: Channel[];
+  memberships: MembershipSeed[];
+  onlineUserIds: string[];
+}
+
+export const JOINABLE_SERVERS: JoinableServerSeed[] = [
+  {
+    code: 'OSS2026',
+    server: { id: OSS_ID, name: 'Open Source Club', myRole: 'MEMBER', createdAt: '2026-11-27T08:00:00Z' },
+    channels: [
+      { id: OSS_GENERAL, serverId: OSS_ID, name: 'general', createdAt: '2026-11-27T08:00:00Z' },
+      { id: OSS_IDEAS, serverId: OSS_ID, name: 'ideas', createdAt: '2026-11-27T08:05:00Z' },
+    ],
+    memberships: [
+      { userId: SAM.id, role: 'ADMIN', joinedAt: '2026-11-27T08:00:00Z' },
+      { userId: ZOE.id, role: 'MEMBER', joinedAt: '2026-11-27T09:00:00Z' },
+      { userId: ANA.id, role: 'MEMBER', joinedAt: '2026-12-02T12:00:00Z' },
+    ],
+    onlineUserIds: [SAM.id, ANA.id],
+  },
+];
 
 // ---------------------------------------------------------------------------
 // Messages
@@ -186,4 +207,9 @@ export const MESSAGES: Message[] = [
     { author: ANA, at: '2026-12-02T07:35:00Z', content: 'Je commence par le Puissance 4.' },
     { author: LEA, at: '2026-12-02T07:40:00Z', content: 'Bonne idée.' },
   ]),
+    ...messagesFor(OSS_GENERAL, [
+    { author: SAM, at: '2026-12-01T16:00:00Z', content: 'Bienvenue au club !' },
+    { author: ZOE, at: '2026-12-01T16:05:00Z', content: 'Premier atelier jeudi.' },
+  ]),
+  ...messagesFor(OSS_IDEAS, [{ author: ZOE, at: '2026-12-01T17:00:00Z', content: "Des idées d'issues pour débutants ?" }]),
 ];

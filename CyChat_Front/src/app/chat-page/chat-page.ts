@@ -6,6 +6,7 @@ import { ChatDataService } from '../core/data/chat-data.service';
 import { Message, Server, User } from '../core/models/chat.models';
 import { ThemeMode, ThemeService } from '../core/theme/theme.service';
 import { ServerBar } from '../server-bar/server-bar';
+import { ServerDialog } from '../server-dialog/server-dialog';
 
 type LoadState = 'loading' | 'ready' | 'error';
 
@@ -23,7 +24,7 @@ interface ServerFailure {
 
 @Component({
   selector: 'chat-page',
-  imports: [DatePipe, ServerBar],
+  imports: [DatePipe, ServerBar, ServerDialog],
   templateUrl: './chat-page.html',
   styleUrl: './chat-page.css',
 })
@@ -33,6 +34,7 @@ export class ChatPage {
   protected readonly theme = inject(ThemeService);
 
   private readonly scroller = viewChild<ElementRef<HTMLElement>>('scroller');
+  private readonly serverDialog = viewChild.required(ServerDialog);
 
   protected readonly state = signal<LoadState>('loading');
   protected readonly errorMessage = signal('');
@@ -95,7 +97,12 @@ export class ChatPage {
   }
  
   protected onAddRequested(): void {
-    // À implémenter plus tard : boîte de dialogue « créer ou rejoindre un serveur ».
+    this.serverDialog().open();
+  }
+
+  protected onServerAdded(server: Server): void {
+    this.servers.update((list) => (list.some((s) => s.id === server.id) ? list : [...list, server]));
+    this.activeServerId.set(server.id);
   }
 
   protected authorName(message: Message): string {
