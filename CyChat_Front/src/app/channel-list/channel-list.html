@@ -1,0 +1,31 @@
+<header>
+  <h2>{{ serverName() }}</h2>
+</header>
+
+<nav aria-label="Salons">
+  <h3 id="channels-title">Salons</h3>
+  <ul aria-labelledby="channels-title">
+    @for (channel of channels(); track channel.id) {
+      <li>
+        <button
+          type="button"
+          class="channel"
+          [class.active]="channel.id === activeChannelId()"
+          [attr.aria-current]="channel.id === activeChannelId() ? 'true' : null"
+          (click)="channelSelected.emit(channel.id)"
+        >
+          <span aria-hidden="true">#</span>
+          {{ channel.name }}
+        </button>
+      </li>
+    } @empty {
+      <li class="empty">
+        @if (loading()) {
+          Chargement…
+        } @else {
+          Aucun salon
+        }
+      </li>
+    }
+  </ul>
+</nav>

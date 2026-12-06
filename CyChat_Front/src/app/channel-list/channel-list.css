@@ -1,0 +1,82 @@
+:host {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  background: var(--color-surface);
+  color: var(--color-text);
+}
+
+header {
+  flex: none;
+  padding: var(--space-3);
+  border-bottom: 1px solid var(--color-border);
+}
+
+h2 {
+  margin: 0;
+  overflow: hidden;
+  font-size: var(--font-size-m);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+nav {
+  flex: 1 1 auto;
+  min-height: 0; 
+  overflow-y: auto;
+  padding: var(--space-3) var(--space-2);
+}
+
+h3 {
+  margin: 0 0 var(--space-2) var(--space-2);
+  color: var(--color-text-muted);
+  font-size: var(--font-size-s);
+  font-weight: 600;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+}
+
+ul {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.channel {
+  display: flex;
+  gap: var(--space-1);
+  width: 100%;
+  padding: var(--space-2);
+  border: none;
+  border-radius: var(--radius-m);
+  background: transparent;
+  color: var(--color-text-muted);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.channel:hover {
+  background: var(--color-surface-raised);
+  color: var(--color-text);
+}
+
+.channel:focus-visible {
+  outline: 2px solid var(--color-focus-ring);
+  outline-offset: -2px;
+}
+
+.channel.active {
+  background: var(--color-surface-raised);
+  color: var(--color-text);
+  font-weight: 700;
+}
+
+.empty {
+  padding: var(--space-2);
+  color: var(--color-text-muted);
+  font-size: var(--font-size-s);
+}

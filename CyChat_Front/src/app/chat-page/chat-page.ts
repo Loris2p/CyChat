@@ -1,30 +1,35 @@
 import { DatePipe } from '@angular/common';
 import { Component, computed, DestroyRef, ElementRef, inject, signal, viewChild } from '@angular/core';
 import { takeUntilDestroyed, toObservable } from '@angular/core/rxjs-interop';
-import { Observable, catchError, filter, map, of, switchMap, tap } from 'rxjs';
+import { Observable, catchError, map, of, switchMap, tap } from 'rxjs';
 import { ChatDataService } from '../core/data/chat-data.service';
-import { Message, Server, User } from '../core/models/chat.models';
+import { Message, Server, User, Channel } from '../core/models/chat.models';
 import { ThemeMode, ThemeService } from '../core/theme/theme.service';
 import { ServerBar } from '../server-bar/server-bar';
 import { ServerDialog } from '../server-dialog/server-dialog';
+import { ChannelList } from '../channel-list/channel-list';
 
 type LoadState = 'loading' | 'ready' | 'error';
 
-interface ServerContent {
+interface ChannelsLoaded {
   ok: true;
-  channelName: string;
+  channels: Channel[];
+}
+
+interface MessagesLoaded {
+  ok: true;
   messages: Message[];
   authors: User[];
 }
- 
-interface ServerFailure {
+
+interface Failed {
   ok: false;
   message: string;
 }
 
 @Component({
   selector: 'chat-page',
-  imports: [DatePipe, ServerBar, ServerDialog],
+  imports: [DatePipe, ServerBar, ServerDialog, ChannelList],
   templateUrl: './chat-page.html',
   styleUrl: './chat-page.css',
 })
@@ -45,7 +50,12 @@ export class ChatPage {
     () => this.servers().find((s) => s.id === this.activeServerId()) ?? null,
   );
  
-  protected readonly channelName = signal('');
+  protected readonly channels = signal<Channel[]>([]);
+  protected readonly activeChannelId = signal<string | null>(null);
+  protected readonly channelName = computed(
+    () => this.channels().find((c) => c.id === this.activeChannelId())?.name ?? '',
+  );
+  protected readonly currentUser = signal<User | null>(null);
   protected readonly messages = signal<Message[]>([]);
   private readonly authors = signal<Map<string, User>>(new Map());
 
@@ -63,28 +73,61 @@ export class ChatPage {
         next: (servers) => {
           this.servers.set(servers);
           this.activeServerId.set(servers[0]?.id ?? null);
+          if (servers.length === 0) this.state.set('ready'); 
         },
         error: (err: unknown) => this.fail(err),
       });
  
+    this.data
+      .getCurrentUser()
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe({
+        next: (user) => this.currentUser.set(user),
+        error: (err: unknown) => this.fail(err),
+      });
+
     toObservable(this.activeServerId)
       .pipe(
-        filter((id): id is string => id !== null),
         tap(() => {
           this.state.set('loading');
+          this.channels.set([]);
+          this.activeChannelId.set(null);
           this.messages.set([]);
-          this.channelName.set('');
         }),
-        switchMap((serverId) => this.loadServerContent(serverId)),
+        switchMap((serverId) => (serverId === null ? of(null) : this.loadChannels(serverId))),
         takeUntilDestroyed(this.destroyRef),
       )
       .subscribe((result) => {
+        if (result === null) return;
         if (!result.ok) {
           this.errorMessage.set(result.message);
           this.state.set('error');
           return;
         }
-        this.channelName.set(result.channelName);
+        this.channels.set(result.channels);
+        const channel = result.channels.find((c) => c.name === 'project') ?? result.channels[0];
+        this.activeChannelId.set(channel?.id ?? null);
+        if (!channel) this.state.set('ready'); 
+      });
+
+    toObservable(this.activeChannelId)
+      .pipe(
+        tap((channelId) => {
+          if (channelId !== null) {
+            this.state.set('loading');
+            this.messages.set([]);
+          }
+        }),
+        switchMap((channelId) => (channelId === null ? of(null) : this.loadMessages(channelId))),
+        takeUntilDestroyed(this.destroyRef),
+      )
+      .subscribe((result) => {
+        if (result === null) return;
+        if (!result.ok) {
+          this.errorMessage.set(result.message);
+          this.state.set('error');
+          return;
+        }
         this.authors.set(new Map(result.authors.map((u) => [u.id, u])));
         this.messages.set([...result.messages].reverse());
         this.state.set('ready');
@@ -94,6 +137,10 @@ export class ChatPage {
 
   protected onServerSelected(serverId: string): void {
     this.activeServerId.set(serverId);
+  }
+
+  protected onChannelSelected(channelId: string): void {
+    this.activeChannelId.set(channelId);
   }
  
   protected onAddRequested(): void {
@@ -109,30 +156,22 @@ export class ChatPage {
     return this.authors().get(message.authorId)?.pseudo ?? 'inconnu';
   }
 
-  private loadServerContent(serverId: string): Observable<ServerContent | ServerFailure> {
+  private loadChannels(serverId: string): Observable<ChannelsLoaded | Failed> {
     return this.data.getChannels(serverId).pipe(
-      switchMap((channels) => {
-        const channel = channels.find((c) => c.name === 'project') ?? channels[0];
-        if (!channel) {
-          throw new Error('Aucun salon dans ce serveur.');
-        }
-        return this.data.getMessages(channel.id).pipe(
-          switchMap((page) => {
-            const authorIds = [...new Set(page.items.map((m) => m.authorId))];
-            return this.data.getUsersByIds(authorIds).pipe(
-              map(
-                (authors): ServerContent => ({
-                  ok: true,
-                  channelName: channel.name,
-                  messages: page.items,
-                  authors,
-                }),
-              ),
-            );
-          }),
-        );
+      map((channels): ChannelsLoaded => ({ ok: true, channels })),
+      catchError((err: unknown) => of<Failed>({ ok: false, message: this.messageOf(err) })),
+    );
+  }
+
+  private loadMessages(channelId: string): Observable<MessagesLoaded | Failed> {
+    return this.data.getMessages(channelId).pipe(
+      switchMap((page) => {
+        const authorIds = [...new Set(page.items.map((m) => m.authorId))];
+        return this.data
+          .getUsersByIds(authorIds)
+          .pipe(map((authors): MessagesLoaded => ({ ok: true, messages: page.items, authors })));
       }),
-      catchError((err: unknown) => of<ServerFailure>({ ok: false, message: this.messageOf(err) })),
+      catchError((err: unknown) => of<Failed>({ ok: false, message: this.messageOf(err) })),
     );
   }
  
