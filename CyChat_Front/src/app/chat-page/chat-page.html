@@ -1,12 +1,14 @@
 <div class="layout">
-  <nav class="block server-bar" aria-label="Serveurs">
-    <strong>ServerBar</strong>
-    <span>{{ serverCount() }} serveurs</span>
-  </nav>
+  <server-bar
+    [servers]="servers()"
+    [activeServerId]="activeServerId()"
+    (serverSelected)="onServerSelected($event)"
+    (addRequested)="onAddRequested()"
+  />
 
   <nav class="block channel-list" aria-label="Salons">
     <strong>ChannelList</strong>
-    <span>{{ serverName() }}</span>
+    <span>{{ activeServer()?.name }}</span>
   </nav>
 
   <main class="chat">
