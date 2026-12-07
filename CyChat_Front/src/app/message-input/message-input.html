@@ -1,6 +1,14 @@
-<form>
-  <input type="text" placeholder="..." aria-label="Message" autocomplete="off" />
-  <button type="submit" aria-label="Envoyer">
+<form (submit)="onSubmit($event)">
+  <input
+    type="text"
+    aria-label="Message"
+    autocomplete="off"
+    [value]="content()"
+    (input)="onInput($event)"
+    [placeholder]="placeholder()"
+    [disabled]="disabled()"
+  />
+  <button type="submit" aria-label="Envoyer" [disabled]="!canSend()">
     <ng-icon name="heroPaperAirplane" size="1.25rem" />
   </button>
 </form>
