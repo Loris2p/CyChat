@@ -8,6 +8,7 @@ import { ThemeMode, ThemeService } from '../core/theme/theme.service';
 import { ServerBar } from '../server-bar/server-bar';
 import { ServerDialog } from '../server-dialog/server-dialog';
 import { ChannelList } from '../channel-list/channel-list';
+import { MessageInput } from '../message-input/message-input';
 
 type LoadState = 'loading' | 'ready' | 'error';
 
@@ -29,7 +30,7 @@ interface Failed {
 
 @Component({
   selector: 'chat-page',
-  imports: [DatePipe, ServerBar, ServerDialog, ChannelList],
+  imports: [DatePipe, ServerBar, ServerDialog, ChannelList, MessageInput],
   templateUrl: './chat-page.html',
   styleUrl: './chat-page.css',
 })
@@ -49,7 +50,7 @@ export class ChatPage {
   protected readonly activeServer = computed(
     () => this.servers().find((s) => s.id === this.activeServerId()) ?? null,
   );
- 
+
   protected readonly channels = signal<Channel[]>([]);
   protected readonly activeChannelId = signal<string | null>(null);
   protected readonly channelName = computed(
@@ -73,11 +74,11 @@ export class ChatPage {
         next: (servers) => {
           this.servers.set(servers);
           this.activeServerId.set(servers[0]?.id ?? null);
-          if (servers.length === 0) this.state.set('ready'); 
+          if (servers.length === 0) this.state.set('ready');
         },
         error: (err: unknown) => this.fail(err),
       });
- 
+
     this.data
       .getCurrentUser()
       .pipe(takeUntilDestroyed(this.destroyRef))
@@ -107,7 +108,7 @@ export class ChatPage {
         this.channels.set(result.channels);
         const channel = result.channels.find((c) => c.name === 'project') ?? result.channels[0];
         this.activeChannelId.set(channel?.id ?? null);
-        if (!channel) this.state.set('ready'); 
+        if (!channel) this.state.set('ready');
       });
 
     toObservable(this.activeChannelId)
@@ -142,13 +143,15 @@ export class ChatPage {
   protected onChannelSelected(channelId: string): void {
     this.activeChannelId.set(channelId);
   }
- 
+
   protected onAddRequested(): void {
     this.serverDialog().open();
   }
 
   protected onServerAdded(server: Server): void {
-    this.servers.update((list) => (list.some((s) => s.id === server.id) ? list : [...list, server]));
+    this.servers.update((list) =>
+      list.some((s) => s.id === server.id) ? list : [...list, server],
+    );
     this.activeServerId.set(server.id);
   }
 
@@ -174,12 +177,12 @@ export class ChatPage {
       catchError((err: unknown) => of<Failed>({ ok: false, message: this.messageOf(err) })),
     );
   }
- 
+
   private fail(err: unknown): void {
     this.errorMessage.set(this.messageOf(err));
     this.state.set('error');
   }
- 
+
   private messageOf(err: unknown): string {
     return err instanceof Error ? err.message : 'Erreur inconnue.';
   }
