@@ -1,9 +1,4 @@
-server:
-  port: 8080
-
 spring:
-  application:
-    name: gateway
   cloud:
     gateway:
       server:
@@ -12,27 +7,16 @@ spring:
             connect-timeout: 2000
           routes:
             - id: user-community
-              uri: ${USER_COMMUNITY_URL:http://localhost:8081}
+              uri: ${cychat.services.user-url}
               predicates:
                 - Path=/api/v1/users/**,/api/v1/servers/**,/api/v1/channels/*
 
             - id: messaging
-              uri: ${MESSAGING_URL:http://localhost:8082}
+              uri: ${cychat.services.messaging-url}
               predicates:
                 - Path=/api/v1/channels/*/messages,/api/v1/messages/*
 
             - id: realtime
-              uri: ${REALTIME_URL:http://localhost:8083}
+              uri: ${cychat.services.sse-url}
               predicates:
                 - Path=/api/v1/stream/**,/api/v1/presence/**
-
-management:
-  endpoints:
-    web:
-      exposure:
-        include: health,info,prometheus,gateway
-  endpoint:
-    health:
-      probes:
-        enabled: true
-      show-details: never
