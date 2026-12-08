@@ -3,6 +3,8 @@ spring:
     gateway:
       server:
         webflux:
+          default-filters:
+            - DedupeResponseHeader=Access-Control-Allow-Origin Access-Control-Allow-Credentials, RETAIN_FIRST
           httpclient:
             connect-timeout: 2000
           routes:
@@ -10,13 +12,44 @@ spring:
               uri: ${cychat.services.user-url}
               predicates:
                 - Path=/api/v1/users/**,/api/v1/servers/**,/api/v1/channels/*
+              filters:
+                - name: RequestRateLimiter
+                  args:
+                    redis-rate-limiter.replenishRate: 20
+                    redis-rate-limiter.burstCapacity: 40
+                    key-resolver: "#{@userKeyResolver}"
 
-            - id: messaging
+            - id: messaging-write
               uri: ${cychat.services.messaging-url}
               predicates:
                 - Path=/api/v1/channels/*/messages,/api/v1/messages/*
+                - Method=POST,DELETE
+              filters:
+                - name: RequestRateLimiter
+                  args:
+                    redis-rate-limiter.replenishRate: 5
+                    redis-rate-limiter.burstCapacity: 10
+                    key-resolver: "#{@userKeyResolver}"
+
+            - id: messaging-read
+              uri: ${cychat.services.messaging-url}
+              predicates:
+                - Path=/api/v1/channels/*/messages,/api/v1/messages/*
+                - Method=GET
+              filters:
+                - name: RequestRateLimiter
+                  args:
+                    redis-rate-limiter.replenishRate: 20
+                    redis-rate-limiter.burstCapacity: 40
+                    key-resolver: "#{@userKeyResolver}"
 
             - id: realtime
               uri: ${cychat.services.sse-url}
               predicates:
                 - Path=/api/v1/stream/**,/api/v1/presence/**
+              filters:
+                - name: RequestRateLimiter
+                  args:
+                    redis-rate-limiter.replenishRate: 2
+                    redis-rate-limiter.burstCapacity: 5
+                    key-resolver: "#{@userKeyResolver}"
