@@ -16,9 +16,13 @@ public class PresenceService {
     private static final Duration PRESENCE_TTL = Duration.ofSeconds(60);
 
     private final ReactiveStringRedisTemplate redisTemplate;
+    private final UserCommunityClient userCommunityClient;
 
-    public PresenceService(ReactiveStringRedisTemplate redisTemplate) {
+    public PresenceService(
+            ReactiveStringRedisTemplate redisTemplate,
+            UserCommunityClient userCommunityClient) {
         this.redisTemplate = redisTemplate;
+        this.userCommunityClient = userCommunityClient;
     }
 
     public Mono<Long> openConnection(UUID userId) {
@@ -59,9 +63,12 @@ public class PresenceService {
     }
 
     public Mono<List<UUID>> findOnlineUsersForServer(UUID serverId) {
-        // Pour ce commit, on retourne les identifiants en ligne connus dans Redis ;
-        // le filtrage par appartenance au serveur pourra être affiné avec le service User/Community.
-        return getOnlineUserIds().distinct().collectList();
+        return getOnlineUserIds()
+                .distinct()
+                .flatMap(userId -> userCommunityClient.findServerIds(userId)
+                        .filter(serverIds -> serverIds.contains(serverId))
+                        .map(serverIds -> userId))
+                .collectList();
     }
 
     private Mono<Boolean> markOnline(UUID userId) {

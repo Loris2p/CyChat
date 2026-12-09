@@ -1,9 +1,12 @@
 package org.cychat.sse.controller;
 
 import java.time.Duration;
+import java.util.Set;
 import java.util.UUID;
+import java.util.concurrent.ConcurrentHashMap;
 import org.cychat.sse.service.PresenceService;
 import org.cychat.sse.service.RedisEventSubscriber;
+import org.cychat.sse.service.UserCommunityClient;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.http.MediaType;
@@ -25,10 +28,15 @@ public class StreamController {
 
     private final RedisEventSubscriber eventSubscriber;
     private final PresenceService presenceService;
+    private final UserCommunityClient userCommunityClient;
 
-    public StreamController(RedisEventSubscriber eventSubscriber, PresenceService presenceService) {
+    public StreamController(
+            RedisEventSubscriber eventSubscriber,
+            PresenceService presenceService,
+            UserCommunityClient userCommunityClient) {
         this.eventSubscriber = eventSubscriber;
         this.presenceService = presenceService;
+        this.userCommunityClient = userCommunityClient;
     }
 
     @GetMapping(path = "/events", produces = MediaType.TEXT_EVENT_STREAM_VALUE)
@@ -36,6 +44,7 @@ public class StreamController {
             @RequestHeader(name = "Last-Event-ID", required = false) String lastEventId,
             @RequestHeader(name = "X-User-Id", required = false) UUID requestedUserId) {
         UUID userId = requestedUserId != null ? requestedUserId : LOCAL_DEFAULT_USER_ID;
+        Set<UUID> serverIds = ConcurrentHashMap.newKeySet();
         Flux<ServerSentEvent<String>> keepaliveFlux = Flux.interval(KEEPALIVE_INTERVAL)
                 .flatMap(seq -> presenceService.refreshConnection(userId)
                         .thenReturn(ServerSentEvent.<String>builder()
@@ -43,7 +52,9 @@ public class StreamController {
                                 .build()));
 
         return presenceService.openConnection(userId)
-                .thenMany(Flux.merge(eventSubscriber.subscribeEvents(), keepaliveFlux))
+                .then(userCommunityClient.findServerIds(userId))
+                .doOnNext(serverIds::addAll)
+                .thenMany(Flux.merge(eventSubscriber.subscribeEvents(serverIds, userId), keepaliveFlux))
                 .doFinally(signal -> presenceService.closeConnection(userId)
                         .doOnError(error -> log.warn("Failed to remove presence after SSE stream closed", error))
                         .subscribe());

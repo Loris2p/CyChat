@@ -4,10 +4,14 @@ import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
+import static org.mockito.ArgumentMatchers.anySet;
+import static org.mockito.ArgumentMatchers.eq;
 
 import java.util.UUID;
+import java.util.Set;
 import org.cychat.sse.service.PresenceService;
 import org.cychat.sse.service.RedisEventSubscriber;
+import org.cychat.sse.service.UserCommunityClient;
 import org.junit.jupiter.api.Test;
 import org.springframework.http.codec.ServerSentEvent;
 import reactor.core.Disposable;
@@ -23,14 +27,17 @@ class StreamControllerTest {
 
     private final RedisEventSubscriber eventSubscriber = mock(RedisEventSubscriber.class);
     private final PresenceService presenceService = mock(PresenceService.class);
+    private final UserCommunityClient userCommunityClient = mock(UserCommunityClient.class);
     private final StreamController streamController =
-            new StreamController(eventSubscriber, presenceService);
+            new StreamController(eventSubscriber, presenceService, userCommunityClient);
 
     @Test
     void usesProvidedUserIdAndRemovesPresenceWhenStreamCloses() {
         when(presenceService.openConnection(REQUESTED_USER_ID)).thenReturn(Mono.just(1L));
         when(presenceService.closeConnection(REQUESTED_USER_ID)).thenReturn(Mono.just(1L));
-        when(eventSubscriber.subscribeEvents()).thenReturn(Flux.<ServerSentEvent<String>>never());
+        when(userCommunityClient.findServerIds(REQUESTED_USER_ID)).thenReturn(Mono.just(Set.of()));
+        when(eventSubscriber.subscribeEvents(anySet(), eq(REQUESTED_USER_ID)))
+                .thenReturn(Flux.<ServerSentEvent<String>>never());
 
         Disposable stream = streamController.openEventStream(null, REQUESTED_USER_ID).subscribe();
         stream.dispose();
@@ -43,7 +50,9 @@ class StreamControllerTest {
     void usesLocalFallbackWhenNoUserIdIsProvided() {
         when(presenceService.openConnection(LOCAL_DEFAULT_USER_ID)).thenReturn(Mono.just(1L));
         when(presenceService.closeConnection(LOCAL_DEFAULT_USER_ID)).thenReturn(Mono.just(1L));
-        when(eventSubscriber.subscribeEvents()).thenReturn(Flux.<ServerSentEvent<String>>never());
+        when(userCommunityClient.findServerIds(LOCAL_DEFAULT_USER_ID)).thenReturn(Mono.just(Set.of()));
+        when(eventSubscriber.subscribeEvents(anySet(), eq(LOCAL_DEFAULT_USER_ID)))
+                .thenReturn(Flux.<ServerSentEvent<String>>never());
 
         Disposable stream = streamController.openEventStream(null, null).subscribe();
         stream.dispose();
@@ -58,7 +67,9 @@ class StreamControllerTest {
                 .thenReturn(Mono.just(1L), Mono.just(2L));
         when(presenceService.closeConnection(REQUESTED_USER_ID))
                 .thenReturn(Mono.just(0L), Mono.just(2L));
-        when(eventSubscriber.subscribeEvents()).thenReturn(Flux.<ServerSentEvent<String>>never());
+        when(userCommunityClient.findServerIds(REQUESTED_USER_ID)).thenReturn(Mono.just(Set.of()));
+        when(eventSubscriber.subscribeEvents(anySet(), eq(REQUESTED_USER_ID)))
+                .thenReturn(Flux.<ServerSentEvent<String>>never());
 
         Disposable firstStream = streamController.openEventStream(null, REQUESTED_USER_ID).subscribe();
         Disposable secondStream = streamController.openEventStream(null, REQUESTED_USER_ID).subscribe();
