@@ -25,6 +25,11 @@ public class PresenceService {
         return redisTemplate.opsForValue().set(key, "1", PRESENCE_TTL);
     }
 
+    public Mono<Long> markOffline(UUID userId) {
+        String key = ONLINE_USER_KEY_PREFIX + userId;
+        return redisTemplate.delete(key);
+    }
+
     public Flux<UUID> getOnlineUserIds() {
         return redisTemplate.keys(ONLINE_USER_KEY_PREFIX + "*")
                 .map(key -> key.replace(ONLINE_USER_KEY_PREFIX, ""))
