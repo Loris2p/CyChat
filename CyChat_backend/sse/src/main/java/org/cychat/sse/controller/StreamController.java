@@ -37,14 +37,14 @@ public class StreamController {
             @RequestHeader(name = "X-User-Id", required = false) UUID requestedUserId) {
         UUID userId = requestedUserId != null ? requestedUserId : LOCAL_DEFAULT_USER_ID;
         Flux<ServerSentEvent<String>> keepaliveFlux = Flux.interval(KEEPALIVE_INTERVAL)
-                .flatMap(seq -> presenceService.markOnline(userId)
+                .flatMap(seq -> presenceService.refreshConnection(userId)
                         .thenReturn(ServerSentEvent.<String>builder()
                                 .comment("keepalive")
                                 .build()));
 
-        return presenceService.markOnline(userId)
+        return presenceService.openConnection(userId)
                 .thenMany(Flux.merge(eventSubscriber.subscribeEvents(), keepaliveFlux))
-                .doFinally(signal -> presenceService.markOffline(userId)
+                .doFinally(signal -> presenceService.closeConnection(userId)
                         .doOnError(error -> log.warn("Failed to remove presence after SSE stream closed", error))
                         .subscribe());
     }

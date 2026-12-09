@@ -12,6 +12,7 @@ import reactor.core.publisher.Mono;
 public class PresenceService {
 
     private static final String ONLINE_USER_KEY_PREFIX = "cychat:presence:user:";
+    private static final String CONNECTION_COUNT_KEY_PREFIX = "cychat:presence:connections:";
     private static final Duration PRESENCE_TTL = Duration.ofSeconds(60);
 
     private final ReactiveStringRedisTemplate redisTemplate;
@@ -20,14 +21,29 @@ public class PresenceService {
         this.redisTemplate = redisTemplate;
     }
 
-    public Mono<Boolean> markOnline(UUID userId) {
-        String key = ONLINE_USER_KEY_PREFIX + userId;
-        return redisTemplate.opsForValue().set(key, "1", PRESENCE_TTL);
+    public Mono<Long> openConnection(UUID userId) {
+        String connectionCountKey = connectionCountKey(userId);
+        return redisTemplate.opsForValue().increment(connectionCountKey)
+                .flatMap(count -> redisTemplate.expire(connectionCountKey, PRESENCE_TTL)
+                        .then(markOnline(userId))
+                        .thenReturn(count));
     }
 
-    public Mono<Long> markOffline(UUID userId) {
-        String key = ONLINE_USER_KEY_PREFIX + userId;
-        return redisTemplate.delete(key);
+    public Mono<Boolean> refreshConnection(UUID userId) {
+        return redisTemplate.expire(connectionCountKey(userId), PRESENCE_TTL)
+                .flatMap(hasConnections -> hasConnections ? markOnline(userId) : Mono.just(false));
+    }
+
+    public Mono<Long> closeConnection(UUID userId) {
+        String connectionCountKey = connectionCountKey(userId);
+        return redisTemplate.opsForValue().decrement(connectionCountKey)
+                .flatMap(remainingConnections -> {
+                    if (remainingConnections > 0) {
+                        return redisTemplate.expire(connectionCountKey, PRESENCE_TTL)
+                                .thenReturn(0L);
+                    }
+                    return redisTemplate.delete(connectionCountKey, onlineUserKey(userId));
+                });
     }
 
     public Flux<UUID> getOnlineUserIds() {
@@ -46,5 +62,17 @@ public class PresenceService {
         // Pour ce commit, on retourne les identifiants en ligne connus dans Redis ;
         // le filtrage par appartenance au serveur pourra être affiné avec le service User/Community.
         return getOnlineUserIds().distinct().collectList();
+    }
+
+    private Mono<Boolean> markOnline(UUID userId) {
+        return redisTemplate.opsForValue().set(onlineUserKey(userId), "1", PRESENCE_TTL);
+    }
+
+    private String onlineUserKey(UUID userId) {
+        return ONLINE_USER_KEY_PREFIX + userId;
+    }
+
+    private String connectionCountKey(UUID userId) {
+        return CONNECTION_COUNT_KEY_PREFIX + userId;
     }
 }

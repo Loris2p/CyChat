@@ -1,6 +1,7 @@
 package org.cychat.sse.controller;
 
 import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
@@ -27,27 +28,45 @@ class StreamControllerTest {
 
     @Test
     void usesProvidedUserIdAndRemovesPresenceWhenStreamCloses() {
-        when(presenceService.markOnline(REQUESTED_USER_ID)).thenReturn(Mono.just(true));
-        when(presenceService.markOffline(REQUESTED_USER_ID)).thenReturn(Mono.just(1L));
+        when(presenceService.openConnection(REQUESTED_USER_ID)).thenReturn(Mono.just(1L));
+        when(presenceService.closeConnection(REQUESTED_USER_ID)).thenReturn(Mono.just(1L));
         when(eventSubscriber.subscribeEvents()).thenReturn(Flux.<ServerSentEvent<String>>never());
 
         Disposable stream = streamController.openEventStream(null, REQUESTED_USER_ID).subscribe();
         stream.dispose();
 
-        verify(presenceService).markOnline(REQUESTED_USER_ID);
-        verify(presenceService).markOffline(REQUESTED_USER_ID);
+        verify(presenceService).openConnection(REQUESTED_USER_ID);
+        verify(presenceService).closeConnection(REQUESTED_USER_ID);
     }
 
     @Test
     void usesLocalFallbackWhenNoUserIdIsProvided() {
-        when(presenceService.markOnline(LOCAL_DEFAULT_USER_ID)).thenReturn(Mono.just(true));
-        when(presenceService.markOffline(LOCAL_DEFAULT_USER_ID)).thenReturn(Mono.just(1L));
+        when(presenceService.openConnection(LOCAL_DEFAULT_USER_ID)).thenReturn(Mono.just(1L));
+        when(presenceService.closeConnection(LOCAL_DEFAULT_USER_ID)).thenReturn(Mono.just(1L));
         when(eventSubscriber.subscribeEvents()).thenReturn(Flux.<ServerSentEvent<String>>never());
 
         Disposable stream = streamController.openEventStream(null, null).subscribe();
         stream.dispose();
 
-        verify(presenceService).markOnline(LOCAL_DEFAULT_USER_ID);
-        verify(presenceService).markOffline(LOCAL_DEFAULT_USER_ID);
+        verify(presenceService).openConnection(LOCAL_DEFAULT_USER_ID);
+        verify(presenceService).closeConnection(LOCAL_DEFAULT_USER_ID);
+    }
+
+    @Test
+    void closesEachStreamIndependentlyForTheSameUser() {
+        when(presenceService.openConnection(REQUESTED_USER_ID))
+                .thenReturn(Mono.just(1L), Mono.just(2L));
+        when(presenceService.closeConnection(REQUESTED_USER_ID))
+                .thenReturn(Mono.just(0L), Mono.just(2L));
+        when(eventSubscriber.subscribeEvents()).thenReturn(Flux.<ServerSentEvent<String>>never());
+
+        Disposable firstStream = streamController.openEventStream(null, REQUESTED_USER_ID).subscribe();
+        Disposable secondStream = streamController.openEventStream(null, REQUESTED_USER_ID).subscribe();
+
+        firstStream.dispose();
+        verify(presenceService, times(1)).closeConnection(REQUESTED_USER_ID);
+
+        secondStream.dispose();
+        verify(presenceService, times(2)).closeConnection(REQUESTED_USER_ID);
     }
 }
