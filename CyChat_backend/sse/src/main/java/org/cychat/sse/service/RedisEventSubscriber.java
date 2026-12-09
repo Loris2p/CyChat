@@ -1,6 +1,7 @@
 package org.cychat.sse.service;
 
 import java.util.UUID;
+import java.util.Set;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.data.redis.connection.ReactiveSubscription;
 import org.springframework.data.redis.connection.ReactiveSubscription.Message;
@@ -32,15 +33,43 @@ public class RedisEventSubscriber {
     }
 
     public Flux<ServerSentEvent<String>> subscribeEvents() {
-        return redisTemplate
-                .listenTo(ChannelTopic.of(eventsChannel))
-                .map(Message::getMessage)
-                .map(this::toServerSentEvent);
+        return messages().map(payload -> parseEvent(payload).toServerSentEvent());
     }
 
-    private ServerSentEvent<String> toServerSentEvent(String payload) {
+    public Flux<ServerSentEvent<String>> subscribeEvents(Set<UUID> serverIds, UUID userId) {
+        return messages()
+                .map(this::parseEvent)
+                .filter(event -> belongsToUserServers(event, serverIds, userId))
+                .map(ParsedEvent::toServerSentEvent);
+    }
+
+    private Flux<String> messages() {
+        return redisTemplate
+                .listenTo(ChannelTopic.of(eventsChannel))
+                .map(Message::getMessage);
+    }
+
+    private boolean belongsToUserServers(ParsedEvent event, Set<UUID> serverIds, UUID userId) {
+        if (event.serverId() == null) {
+            return false;
+        }
+
+        if (event.eventType().equals("member.joined") && userId.equals(event.targetUserId())) {
+            serverIds.add(event.serverId());
+            return true;
+        }
+        if (event.eventType().equals("member.left") && userId.equals(event.targetUserId())) {
+            serverIds.remove(event.serverId());
+            return true;
+        }
+        return serverIds.contains(event.serverId());
+    }
+
+    private ParsedEvent parseEvent(String payload) {
         String eventType = DEFAULT_EVENT;
         String eventData = payload;
+        UUID serverId = null;
+        UUID targetUserId = null;
 
         try {
             JsonNode envelope = objectMapper.readTree(payload);
@@ -53,16 +82,36 @@ public class RedisEventSubscriber {
                 JsonNode data = envelope.get("data");
                 if (data != null) {
                     eventData = objectMapper.writeValueAsString(data);
+                    targetUserId = readUuid(data.get("userId"));
                 }
+                serverId = readUuid(envelope.get("serverId"));
             }
         } catch (JacksonException ignored) {
             // Keep the default event type and raw payload for non-JSON messages.
         }
 
-        return ServerSentEvent.<String>builder()
-                .id(UUID.randomUUID().toString())
-                .event(eventType)
-                .data(eventData)
-                .build();
+        return new ParsedEvent(eventType, eventData, serverId, targetUserId);
+    }
+
+    private UUID readUuid(JsonNode value) {
+        if (value == null || !value.isTextual()) {
+            return null;
+        }
+        try {
+            return UUID.fromString(value.asText());
+        } catch (IllegalArgumentException ignored) {
+            return null;
+        }
+    }
+
+    private record ParsedEvent(String eventType, String data, UUID serverId, UUID targetUserId) {
+
+        private ServerSentEvent<String> toServerSentEvent() {
+            return ServerSentEvent.<String>builder()
+                    .id(UUID.randomUUID().toString())
+                    .event(eventType)
+                    .data(data)
+                    .build();
+        }
     }
 }
