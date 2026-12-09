@@ -4,6 +4,8 @@ import java.time.Duration;
 import java.util.UUID;
 import org.cychat.sse.service.PresenceService;
 import org.cychat.sse.service.RedisEventSubscriber;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.http.MediaType;
 import org.springframework.http.codec.ServerSentEvent;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -17,7 +19,9 @@ import reactor.core.publisher.Flux;
 public class StreamController {
 
     private static final Duration KEEPALIVE_INTERVAL = Duration.ofSeconds(25);
-    private static final UUID DEFAULT_USER_ID = UUID.fromString("00000000-0000-0000-0000-000000000001");
+    private static final UUID LOCAL_DEFAULT_USER_ID =
+            UUID.fromString("00000000-0000-0000-0000-000000000001");
+    private static final Logger log = LoggerFactory.getLogger(StreamController.class);
 
     private final RedisEventSubscriber eventSubscriber;
     private final PresenceService presenceService;
@@ -29,14 +33,19 @@ public class StreamController {
 
     @GetMapping(path = "/events", produces = MediaType.TEXT_EVENT_STREAM_VALUE)
     public Flux<ServerSentEvent<String>> openEventStream(
-            @RequestHeader(name = "Last-Event-ID", required = false) String lastEventId) {
+            @RequestHeader(name = "Last-Event-ID", required = false) String lastEventId,
+            @RequestHeader(name = "X-User-Id", required = false) UUID requestedUserId) {
+        UUID userId = requestedUserId != null ? requestedUserId : LOCAL_DEFAULT_USER_ID;
         Flux<ServerSentEvent<String>> keepaliveFlux = Flux.interval(KEEPALIVE_INTERVAL)
-                .flatMap(seq -> presenceService.markOnline(DEFAULT_USER_ID)
+                .flatMap(seq -> presenceService.markOnline(userId)
                         .thenReturn(ServerSentEvent.<String>builder()
                                 .comment("keepalive")
                                 .build()));
 
-        return presenceService.markOnline(DEFAULT_USER_ID)
-                .thenMany(Flux.merge(eventSubscriber.subscribeEvents(), keepaliveFlux));
+        return presenceService.markOnline(userId)
+                .thenMany(Flux.merge(eventSubscriber.subscribeEvents(), keepaliveFlux))
+                .doFinally(signal -> presenceService.markOffline(userId)
+                        .doOnError(error -> log.warn("Failed to remove presence after SSE stream closed", error))
+                        .subscribe());
     }
 }

@@ -80,7 +80,9 @@ data: {"event":"message.created","serverId":"...","data":{"id":"..."}}
 : keepalive
 ```
 
-Lorsque le flux est ouvert, l'utilisateur par défaut `00000000-0000-0000-0000-000000000001` est marqué en ligne. Cette valeur est ensuite renouvelée toutes les 25 secondes.
+L'identifiant de présence est lu depuis l'en-tête `X-User-Id` (UUID). Si l'en-tête est absent, le service utilise l'identifiant de repli `00000000-0000-0000-0000-000000000001`. La gateway actuelle relaie le Bearer JWT mais ne transmet pas encore cet UUID : le filtre SSE ne décode pas le jeton. Le jeton reste dans l'en-tête `Authorization`, jamais dans l'URL. Tant que la gateway n'injecte pas un UUID fiable et ne neutralise pas une valeur fournie par le client, `X-User-Id` ne doit pas être considéré comme authentifié.
+
+Lorsque le flux se ferme, la clé de présence de cet utilisateur est supprimée. Tant que la gateway ne transmet pas l'UUID, le repli local ne distingue pas les utilisateurs et ne convient pas à la présence en production.
 
 ### Consulter la présence d'un serveur
 
