@@ -57,9 +57,14 @@
     </div>
   </main>
 
-  <aside class="block member-list" aria-label="Membres">
-    <strong>MemberList</strong>
-  </aside>
+    <member-list
+      class="member-list"
+      [members]="members()"
+      [onlineUserIds]="onlineUserIds()"
+      [currentUserId]="currentUser()?.id ?? null"
+      [loading]="membersLoading()"
+      [failed]="membersFailed()"
+    />
 </div>
 
 <server-dialog (serverAdded)="onServerAdded($event)" />
