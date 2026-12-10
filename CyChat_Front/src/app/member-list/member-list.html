@@ -11,7 +11,10 @@
       <ul>
         @for (item of group.items; track item.member.user.id) {
           <li class="member" [class.offline]="!item.online">
-            <span class="presence" [class.online]="item.online" aria-hidden="true"></span>
+            <span class="avatar">
+              <app-avatar [user]="item.member.user" [size]="32" />
+              <span class="presence" [class.online]="item.online" aria-hidden="true"></span>
+            </span>
             <span class="pseudo">
               {{ item.member.user.pseudo }}
               @if (item.isMe) {

@@ -48,18 +48,26 @@ ul {
   opacity: 0.6;
 }
 
-.presence {
+.avatar {
+  position: relative;
+  display: inline-flex;
   flex: none;
+}
+
+.presence {
+  position: absolute;
+  right: -2px;
+  bottom: -2px;
   box-sizing: border-box;
-  width: 10px;
-  height: 10px;
+  width: 12px;
+  height: 12px;
   border: 2px solid var(--color-text-muted);
   border-radius: 50%;
-  background: transparent;
+  background: var(--color-surface);
 }
 
 .presence.online {
-  border-color: var(--color-accent);
+  border-color: var(--color-surface);
   background: var(--color-accent);
 }
 
