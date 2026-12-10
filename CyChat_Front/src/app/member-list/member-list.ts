@@ -1,5 +1,6 @@
 import { Component, computed, input } from '@angular/core';
 import { Member, Role } from '../core/models/chat.models';
+import { Avatar } from '../avatar/avatar';
 
 interface MemberView {
   member: Member;
@@ -21,6 +22,7 @@ const GROUPS: { role: Role; label: string }[] = [
 
 @Component({
   selector: 'member-list',
+  imports: [Avatar],
   templateUrl: './member-list.html',
   styleUrl: './member-list.css',
   host: {
