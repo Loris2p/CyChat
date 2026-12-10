@@ -18,4 +18,8 @@ export const routes: Routes = [
     canActivate: [authGuard],
     loadComponent: () => import('./chat-page/chat-page').then((m) => m.ChatPage),
   },
+  {
+    path: '**',
+    loadComponent: () => import('./not-found-page/not-found-page').then((m) => m.NotFoundPage),
+  },
 ];
