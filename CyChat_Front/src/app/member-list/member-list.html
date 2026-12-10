@@ -1,0 +1,27 @@
+@if (failed()) {
+  <p class="message" role="alert">Impossible de charger les membres.</p>
+} @else if (loading()) {
+  <p class="message">Chargement…</p>
+} @else if (members().length === 0) {
+  <p class="message">Aucun membre</p>
+} @else {
+  @for (group of groups(); track group.role) {
+    <section [attr.aria-labelledby]="'members-' + group.role">
+      <h3 [id]="'members-' + group.role">{{ group.label }} - {{ group.items.length }}</h3>
+      <ul>
+        @for (item of group.items; track item.member.user.id) {
+          <li class="member" [class.offline]="!item.online">
+            <span class="presence" [class.online]="item.online" aria-hidden="true"></span>
+            <span class="pseudo">
+              {{ item.member.user.pseudo }}
+              @if (item.isMe) {
+                <span class="me">(vous)</span>
+              }
+            </span>
+            <span class="visually-hidden">{{ item.online ? 'en ligne' : 'hors ligne' }}</span>
+          </li>
+        }
+      </ul>
+    </section>
+  }
+}

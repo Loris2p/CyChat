@@ -1,0 +1,118 @@
+#   Mode "cloud" (bases et Redis sur Clever Cloud, lus dans .env) :
+#     docker compose up --build
+#
+#   Mode "local" (PostgreSQL et Redis lancés en conteneurs, .env copié de .env.example) :
+#     docker compose --profile local-infra up --build
+name: cychat
+
+x-service: &service
+  env_file: .env
+  restart: unless-stopped
+
+services:
+  gateway:
+    <<: *service
+    build: ./CyChat_backend/gateway
+    ports:
+      - "8080:8080"
+    environment:
+      SPRING_PROFILES_ACTIVE: prod
+      USER_SERVICE_URL: http://user:8080
+      MESSAGING_SERVICE_URL: http://messaging:8080
+      SSE_SERVICE_URL: http://sse:8080
+    depends_on:
+      - user
+      - messaging
+      - sse
+
+  user:
+    <<: *service
+    build: ./CyChat_backend/user
+    ports:
+      - "8081:8080"
+    environment:
+      PORT: "8080"
+    depends_on:
+      postgres-general:
+        condition: service_healthy
+        required: false
+      redis:
+        condition: service_healthy
+        required: false
+
+  messaging:
+    <<: *service
+    build: ./CyChat_backend/messaging
+    ports:
+      - "8082:8080"
+    environment:
+      PORT: "8080"
+      USER_SERVICE_URL: http://user:8080
+    depends_on:
+      user:
+        condition: service_started
+      postgres-messages:
+        condition: service_healthy
+        required: false
+      redis:
+        condition: service_healthy
+        required: false
+
+  sse:
+    <<: *service
+    build: ./CyChat_backend/sse
+    ports:
+      - "8083:8080"
+    environment:
+      PORT: "8080"
+      USER_SERVICE_URL: http://user:8080
+    depends_on:
+      user:
+        condition: service_started
+      redis:
+        condition: service_healthy
+        required: false
+
+  # ---- Infrastructure locale (profil local-infra uniquement) ----
+  postgres-general:
+    image: postgres:16-alpine
+    profiles: [local-infra]
+    environment:
+      POSTGRES_DB: ${PG_GENERAL_DB}
+      POSTGRES_USER: ${PG_GENERAL_USER}
+      POSTGRES_PASSWORD: ${PG_GENERAL_PASSWORD}
+    volumes:
+      - pg_general:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U $${POSTGRES_USER} -d $${POSTGRES_DB}"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+  postgres-messages:
+    image: postgres:16-alpine
+    profiles: [local-infra]
+    environment:
+      POSTGRES_DB: ${PG_MESSAGES_DB}
+      POSTGRES_USER: ${PG_MESSAGES_USER}
+      POSTGRES_PASSWORD: ${PG_MESSAGES_PASSWORD}
+    volumes:
+      - pg_messages:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U $${POSTGRES_USER} -d $${POSTGRES_DB}"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+  redis:
+    image: redis:7-alpine
+    profiles: [local-infra]
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+volumes:
+  pg_general:
+  pg_messages:

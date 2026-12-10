@@ -1,14 +1,15 @@
 import { DatePipe } from '@angular/common';
 import { Component, computed, DestroyRef, ElementRef, inject, signal, viewChild } from '@angular/core';
 import { takeUntilDestroyed, toObservable } from '@angular/core/rxjs-interop';
-import { Observable, catchError, map, of, switchMap, tap } from 'rxjs';
+import { Observable, catchError, forkJoin, map, of, switchMap, tap } from 'rxjs';
 import { ChatDataService } from '../core/data/chat-data.service';
-import { Message, Server, User, Channel } from '../core/models/chat.models';
+import { Message, Server, User, Channel, Member } from '../core/models/chat.models';
 import { ThemeMode, ThemeService } from '../core/theme/theme.service';
 import { ServerBar } from '../server-bar/server-bar';
 import { ServerDialog } from '../server-dialog/server-dialog';
 import { ChannelList } from '../channel-list/channel-list';
 import { MessageInput } from '../message-input/message-input';
+import { MemberList } from '../member-list/member-list';
 
 type LoadState = 'loading' | 'ready' | 'error';
 
@@ -30,7 +31,7 @@ interface Failed {
 
 @Component({
   selector: 'chat-page',
-  imports: [DatePipe, ServerBar, ServerDialog, ChannelList, MessageInput],
+  imports: [DatePipe, ServerBar, ServerDialog, ChannelList, MessageInput, MemberList],
   templateUrl: './chat-page.html',
   styleUrl: './chat-page.css',
 })
@@ -67,6 +68,11 @@ export class ChatPage {
     const name = this.channelName();
     return name ? `Envoyer un message dans #${name}` : 'Aucun salon sélectionné';
   });
+
+  protected readonly members = signal<Member[]>([]);
+  protected readonly onlineUserIds = signal<string[]>([]);
+  protected readonly membersLoading = signal(false);
+  protected readonly membersFailed = signal(false);
 
   protected readonly themeModes: { mode: ThemeMode; label: string }[] = [
     { mode: 'light', label: 'Clair' },
@@ -141,6 +147,35 @@ export class ChatPage {
         this.messages.set([...result.messages].reverse());
         this.state.set('ready');
         setTimeout(() => this.scrollToBottom());
+      });
+    
+    toObservable(this.activeServerId)
+      .pipe(
+        tap((serverId) => {
+          this.members.set([]);
+          this.onlineUserIds.set([]);
+          this.membersFailed.set(false);
+          this.membersLoading.set(serverId !== null);
+        }),
+        switchMap((serverId) =>
+          serverId === null
+            ? of(null)
+            : forkJoin({
+                members: this.data.getMembers(serverId),
+                online: this.data.getOnlineUserIds(serverId),
+              }).pipe(catchError(() => of(false as const))),
+        ),
+        takeUntilDestroyed(this.destroyRef),
+      )
+      .subscribe((result) => {
+        this.membersLoading.set(false);
+        if (result === null) return;
+        if (result === false) {
+          this.membersFailed.set(true);
+          return;
+        }
+        this.members.set(result.members);
+        this.onlineUserIds.set(result.online);
       });
   }
 

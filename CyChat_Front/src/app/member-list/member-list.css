@@ -1,0 +1,94 @@
+:host {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+  min-height: 0; 
+  overflow-y: auto;
+  padding: var(--space-3) var(--space-2);
+  background: var(--color-surface);
+  color: var(--color-text);
+  font-size: var(--font-size-s);
+}
+
+h3 {
+  margin: 0 0 var(--space-2) var(--space-2);
+  color: var(--color-text-muted);
+  font-size: var(--font-size-s);
+  font-weight: 600;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+}
+
+ul {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.member {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  padding: var(--space-1) var(--space-2);
+  border-radius: var(--radius-m);
+}
+
+.member:hover {
+  background: var(--color-surface-raised);
+}
+
+.member.offline .pseudo {
+  color: var(--color-text-muted);
+}
+
+.member.offline app-avatar {
+  opacity: 0.6;
+}
+
+.presence {
+  flex: none;
+  box-sizing: border-box;
+  width: 10px;
+  height: 10px;
+  border: 2px solid var(--color-text-muted);
+  border-radius: 50%;
+  background: transparent;
+}
+
+.presence.online {
+  border-color: var(--color-accent);
+  background: var(--color-accent);
+}
+
+.pseudo {
+  min-width: 0;
+  overflow: hidden;
+  font-weight: 600;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.me {
+  color: var(--color-text-muted);
+  font-weight: 400;
+}
+
+.message {
+  margin: 0;
+  padding: var(--space-2);
+  color: var(--color-text-muted);
+}
+
+.visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  padding: 0;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
