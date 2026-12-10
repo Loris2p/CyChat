@@ -1,0 +1,56 @@
+:host {
+  display: block;
+}
+form {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  padding: var(--space-1) var(--space-2);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-l);
+  background: var(--color-bg);
+}
+form:focus-within {
+  outline: 2px solid var(--color-focus-ring);
+  outline-offset: 2px;
+}
+input {
+  flex: 1;
+  min-width: 0;
+  border: none;
+  background: transparent;
+  outline: none;
+  color: var(--color-text);
+  font: inherit;
+  padding: var(--space-1) var(--space-2);
+  align-self: stretch;
+}
+input::placeholder {
+  color: var(--color-text-muted);
+}
+button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: var(--space-2);
+  border: none;
+  border-radius: var(--radius-m);
+  cursor: pointer;
+  background: var(--color-accent);
+  color: var(--color-on-accent);
+  transition:
+    opacity 0.15s ease,
+    filter 0.15s ease;
+}
+button:hover:not(:disabled) {
+  opacity: 0.75;
+  filter: brightness(1.2);
+}
+button:focus-visible {
+  outline: 2px solid var(--color-focus-ring);
+  outline-offset: 2px;
+}
+button:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}

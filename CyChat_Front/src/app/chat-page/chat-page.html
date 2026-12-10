@@ -53,7 +53,11 @@
     </section>
 
     <div class="block message-input">
-      <strong>MessageInput</strong>
+      <app-message-input
+        [placeholder]="inputPlaceholder()"
+        [disabled]="inputDisabled()"
+        (messageSent)="onMessageSent($event)"
+      />
     </div>
   </main>
 

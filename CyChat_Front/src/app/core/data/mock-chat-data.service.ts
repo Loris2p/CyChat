@@ -11,6 +11,7 @@ const DEFAULT_PAGE_SIZE = 50;
 const MAX_PAGE_SIZE = 100;
 const MAX_USER_IDS = 50;
 const MAX_SERVER_NAME = 50;
+const MAX_MESSAGE_LENGTH = 2000;
 
 @Injectable()
 export class MockChatDataService extends ChatDataService {
@@ -115,6 +116,30 @@ export class MockChatDataService extends ChatDataService {
       MEMBERSHIPS[joinable.server.id] = [...joinable.memberships];
       ONLINE_USER_IDS[joinable.server.id] = [...joinable.onlineUserIds];
       return joinable.server;
+    });
+  }
+
+  sendMessage(channelId: string, content: string): Observable<Message> {
+    return this.respond(() => {
+      if (!CHANNELS.some((c) => c.id === channelId)) {
+        throw new ApiError(404, `Salon introuvable : ${channelId}`);
+      }
+      const trimmed = content.trim();
+      if (!trimmed || trimmed.length > MAX_MESSAGE_LENGTH) {
+        throw new ApiError(
+          400,
+          `Le message est obligatoire (${MAX_MESSAGE_LENGTH} caractères au maximum).`,
+        );
+      }
+      const message: Message = {
+        id: crypto.randomUUID(),
+        channelId,
+        authorId: CURRENT_USER.id,
+        content: trimmed,
+        createdAt: new Date().toISOString(),
+      };
+      MESSAGES.push(message);
+      return message;
     });
   }
 

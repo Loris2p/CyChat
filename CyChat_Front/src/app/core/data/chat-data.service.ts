@@ -1,5 +1,5 @@
 import { Observable } from 'rxjs';
-import { Channel, Member, MessagePage, Server, User } from '../models/chat.models';
+import { Channel, Member, Message, MessagePage, Server, User } from '../models/chat.models';
 
 export abstract class ChatDataService {
   //GET /users/me
@@ -28,4 +28,7 @@ export abstract class ChatDataService {
 
   //POST /servers/join 
   abstract joinServer(inviteCode: string): Observable<Server>;
+
+  //POST /channels/{channelId}/messages
+  abstract sendMessage(channelId: string, content: string): Observable<Message>;
 }
