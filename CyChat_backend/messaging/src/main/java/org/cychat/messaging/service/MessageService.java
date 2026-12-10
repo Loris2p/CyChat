@@ -1,0 +1,16 @@
+package org.cychat.messaging.service;
+
+import org.cychat.messaging.dto.MessagePage;
+import org.cychat.messaging.dto.MessageResponse;
+import org.springframework.security.oauth2.jwt.Jwt;
+
+import java.util.UUID;
+
+public interface MessageService {
+
+    MessagePage listMessages(Jwt caller, UUID channelId, String before, int limit);
+
+    MessageResponse sendMessage(Jwt caller, UUID channelId, String content, String idempotencyKey);
+
+    void deleteMessage(Jwt caller, UUID messageId);
+}
