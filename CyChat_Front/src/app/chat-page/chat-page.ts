@@ -86,22 +86,18 @@ export class ChatPage {
 
   constructor() {
     this.data
-      .getMyServers()
-      .pipe(takeUntilDestroyed(this.destroyRef))
+      .getCurrentUser()
+      .pipe(
+        tap((user) => this.currentUser.set(user)),
+        switchMap(() => this.data.getMyServers()),
+        takeUntilDestroyed(this.destroyRef),
+      )
       .subscribe({
         next: (servers) => {
           this.servers.set(servers);
           this.activeServerId.set(servers[0]?.id ?? null);
           if (servers.length === 0) this.state.set('ready');
         },
-        error: (err: unknown) => this.fail(err),
-      });
-
-    this.data
-      .getCurrentUser()
-      .pipe(takeUntilDestroyed(this.destroyRef))
-      .subscribe({
-        next: (user) => this.currentUser.set(user),
         error: (err: unknown) => this.fail(err),
       });
 
