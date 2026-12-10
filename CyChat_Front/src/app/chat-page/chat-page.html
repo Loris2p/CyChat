@@ -19,13 +19,16 @@
     <header class="block chat-header">
       <strong>ChatHeader : # {{ channelName() }}</strong>
 
-      <!-- Boutons de thème TEMPORAIRES, à retirer quand le vrai sélecteur de thème existera. -->
-      <div class="theme-buttons" role="group" aria-label="Thème">
-        @for (t of themeModes; track t.mode) {
-          <button type="button" [attr.aria-pressed]="theme.mode() === t.mode" (click)="theme.set(t.mode)">
-            {{ t.label }}
-          </button>
-        }
+      <div class="header-actions">
+        <!-- Boutons de thème TEMPORAIRES, à retirer quand le vrai sélecteur de thème existera. -->
+        <div class="theme-buttons" role="group" aria-label="Thème">
+          @for (t of themeModes; track t.mode) {
+            <button type="button" [attr.aria-pressed]="theme.mode() === t.mode" (click)="theme.set(t.mode)">
+              {{ t.label }}
+            </button>
+          }
+        </div>
+        <button type="button" class="logout-btn" (click)="onLogout()">Déconnexion</button>
       </div>
     </header>
 

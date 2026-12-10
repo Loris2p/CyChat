@@ -19,6 +19,7 @@
     "@angular/router": "^22.2.0",
     "@ng-icons/core": "^36.2.0",
     "@ng-icons/heroicons": "^36.2.0",
+    "firebase": "^13.5.0",
     "rxjs": "~7.8.0",
     "tslib": "^2.3.0"
   },
