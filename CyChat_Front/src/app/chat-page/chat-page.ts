@@ -59,6 +59,14 @@ export class ChatPage {
   protected readonly currentUser = signal<User | null>(null);
   protected readonly messages = signal<Message[]>([]);
   private readonly authors = signal<Map<string, User>>(new Map());
+  protected readonly sending = signal(false);
+  protected readonly inputDisabled = computed(
+    () => this.state() !== 'ready' || this.activeChannelId() === null || this.sending(),
+  );
+  protected readonly inputPlaceholder = computed(() => {
+    const name = this.channelName();
+    return name ? `Envoyer un message dans #${name}` : 'Aucun salon sélectionné';
+  });
 
   protected readonly themeModes: { mode: ThemeMode; label: string }[] = [
     { mode: 'light', label: 'Clair' },
@@ -153,6 +161,33 @@ export class ChatPage {
       list.some((s) => s.id === server.id) ? list : [...list, server],
     );
     this.activeServerId.set(server.id);
+  }
+
+  protected onMessageSent(content: string): void {
+    const channelId = this.activeChannelId();
+    if (!channelId || this.sending()) return;
+
+    this.sending.set(true);
+    this.data
+      .sendMessage(channelId, content)
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe({
+        next: (message) => {
+          this.sending.set(false);
+          if (this.activeChannelId() !== message.channelId) return;
+
+          const me = this.currentUser();
+          if (me && !this.authors().has(me.id)) {
+            this.authors.update((map) => new Map(map).set(me.id, me));
+          }
+          this.messages.update((list) => [...list, message]);
+          setTimeout(() => this.scrollToBottom());
+        },
+        error: (err: unknown) => {
+          this.sending.set(false);
+          this.fail(err);
+        },
+      });
   }
 
   protected authorName(message: Message): string {
