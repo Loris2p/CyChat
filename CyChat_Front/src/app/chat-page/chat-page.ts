@@ -1,7 +1,9 @@
 import { DatePipe } from '@angular/common';
 import { Component, computed, DestroyRef, ElementRef, inject, signal, viewChild } from '@angular/core';
 import { takeUntilDestroyed, toObservable } from '@angular/core/rxjs-interop';
+import { Router } from '@angular/router';
 import { Observable, catchError, forkJoin, map, of, switchMap, tap } from 'rxjs';
+import { AuthService } from '../core/auth/auth.service';
 import { ChatDataService } from '../core/data/chat-data.service';
 import { Message, Server, User, Channel, Member } from '../core/models/chat.models';
 import { ThemeMode, ThemeService } from '../core/theme/theme.service';
@@ -36,6 +38,8 @@ interface Failed {
   styleUrl: './chat-page.css',
 })
 export class ChatPage {
+  private readonly auth = inject(AuthService);
+  private readonly router = inject(Router);
   private readonly data = inject(ChatDataService);
   private readonly destroyRef = inject(DestroyRef);
   protected readonly theme = inject(ThemeService);
@@ -181,6 +185,11 @@ export class ChatPage {
 
   protected onServerSelected(serverId: string): void {
     this.activeServerId.set(serverId);
+  }
+
+  protected async onLogout(): Promise<void> {
+    await this.auth.logout();
+    await this.router.navigateByUrl('/');
   }
 
   protected onChannelSelected(channelId: string): void {

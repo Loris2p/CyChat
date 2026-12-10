@@ -9,6 +9,11 @@ export const routes: Routes = [
     loadComponent: () => import('./home-page/home-page').then((m) => m.HomePage),
   },
   {
+    path: 'login',
+    canActivate: [guestGuard],
+    loadComponent: () => import('./login-page/login-page').then((m) => m.LoginPage),
+  },
+  {
     path: 'chat',
     canActivate: [authGuard],
     loadComponent: () => import('./chat-page/chat-page').then((m) => m.ChatPage),

@@ -92,13 +92,20 @@
   background: var(--color-surface-raised);
 }
 
-/* Boutons de thème temporaires. */
+/* Boutons de thème temporaires et déconnexion. */
+.header-actions {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+}
+
 .theme-buttons {
   display: flex;
   gap: var(--space-2);
 }
 
-.theme-buttons button {
+.theme-buttons button,
+.logout-btn {
   padding: var(--space-1) var(--space-2);
   border: 1px solid var(--color-border);
   border-radius: var(--radius-m);
@@ -112,7 +119,8 @@
   color: var(--color-on-accent);
 }
 
-.theme-buttons button:focus-visible {
+.theme-buttons button:focus-visible,
+.logout-btn:focus-visible {
   outline: 2px solid var(--color-focus-ring);
   outline-offset: 2px;
 }

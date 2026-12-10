@@ -1,0 +1,27 @@
+<main class="page">
+  <section class="card" aria-labelledby="login-title">
+    <h1 id="login-title">Connexion à CyChat</h1>
+    <p class="subtitle">
+      Connectez-vous avec votre compte Google pour accéder à vos serveurs et salons.
+    </p>
+
+    <button
+      type="button"
+      class="google-btn"
+      [disabled]="loading()"
+      (click)="onLoginWithGoogle()"
+    >
+      @if (loading()) {
+        Connexion en cours…
+      } @else {
+        Se connecter avec Google
+      }
+    </button>
+
+    @if (errorMessage()) {
+      <p class="error" role="alert">{{ errorMessage() }}</p>
+    }
+
+    <a class="back-link" routerLink="/">Retour à l'accueil</a>
+  </section>
+</main>
