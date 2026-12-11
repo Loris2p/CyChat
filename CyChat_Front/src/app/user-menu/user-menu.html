@@ -1,0 +1,34 @@
+<button
+  #trigger
+  type="button"
+  class="trigger"
+  aria-controls="user-menu-panel"
+  [attr.aria-expanded]="open()"
+  [attr.aria-label]="'Menu de ' + user().pseudo"
+  (click)="toggle()"
+>
+  <app-avatar [user]="user()" [size]="40" aria-hidden="true" />
+  <span class="pseudo">{{ user().pseudo }}</span>
+  <span class="chevron" [class.open]="open()" aria-hidden="true">▴</span>
+</button>
+
+@if (open()) {
+  <div id="user-menu-panel" class="panel" role="group" aria-label="Préférences et compte">
+    <div class="section" role="group" aria-labelledby="user-menu-theme">
+      <p id="user-menu-theme" class="section-title">Thème</p>
+      <div class="theme">
+        @for (option of themeOptions; track option.mode) {
+          <button
+            type="button"
+            [attr.aria-pressed]="theme.mode() === option.mode"
+            (click)="theme.set(option.mode)"
+          >
+            {{ option.label }}
+          </button>
+        }
+      </div>
+    </div>
+
+    <button type="button" class="logout" (click)="onLogout()">Se déconnecter</button>
+  </div>
+}
