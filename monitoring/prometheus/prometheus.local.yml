@@ -1,0 +1,28 @@
+global:
+  scrape_interval: 15s
+  evaluation_interval: 15s
+
+scrape_configs:
+  - job_name: prometheus
+    static_configs:
+      - targets: ["localhost:9090"]
+
+  - job_name: cychat-gateway
+    metrics_path: /actuator/prometheus
+    static_configs:
+      - targets: ["gateway:8080"]
+
+  - job_name: cychat-user
+    metrics_path: /actuator/prometheus
+    static_configs:
+      - targets: ["user:8080"]
+
+  - job_name: cychat-messaging
+    metrics_path: /actuator/prometheus
+    static_configs:
+      - targets: ["messaging:8080"]
+
+  - job_name: cychat-sse
+    metrics_path: /actuator/prometheus
+    static_configs:
+      - targets: ["sse:8080"]
