@@ -31,8 +31,5 @@
 </nav>
 
 @if (currentUser(); as user) {
-  <div class="current-user">
-    <app-avatar [user]="user" [size]="36" />
-    <span class="pseudo">{{ user.pseudo }}</span>
-  </div>
+  <user-menu [user]="user" />
 }
