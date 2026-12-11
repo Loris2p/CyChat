@@ -10,6 +10,8 @@ public interface MessageService {
 
     MessagePage listMessages(Jwt caller, UUID channelId, String before, int limit);
 
+    MessageResponse getMessage(Jwt caller, UUID messageId);
+
     MessageResponse sendMessage(Jwt caller, UUID channelId, String content, String idempotencyKey);
 
     MessageResponse updateMessage(Jwt caller, UUID messageId, String content);

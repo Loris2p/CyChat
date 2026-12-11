@@ -56,6 +56,11 @@ public class MessageController {
         return requireService().listMessages(caller, channelId, before, limit);
     }
 
+    @GetMapping(value = "/messages/{messageId}", produces = MediaType.APPLICATION_JSON_VALUE)
+    public MessageResponse getMessage(@AuthenticationPrincipal Jwt caller, @PathVariable UUID messageId) {
+        return requireService().getMessage(caller, messageId);
+    }
+
     //Post | Création d'un message dans un channel
     @PostMapping(
             value = "/channels/{channelId}/messages",

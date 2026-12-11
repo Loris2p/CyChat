@@ -1,6 +1,7 @@
 package org.cychat.user.controller;
 
 import org.cychat.user.dto.ChannelAccessResponse;
+import org.cychat.user.exception.ResourceNotFoundException;
 import org.cychat.user.repository.ChannelRepository;
 import org.cychat.user.repository.MemberRepository;
 import org.springframework.transaction.annotation.Transactional;
@@ -33,8 +34,9 @@ public class InternalController {
             @PathVariable UUID channelId,
             @PathVariable UUID userId
     ) {
-        return channelRepository.findById(channelId)
-                .flatMap(channel -> memberRepository.findByIdServerIdAndIdUserId(channel.getServer().getId(), userId))
+        var channel = channelRepository.findById(channelId)
+                .orElseThrow(() -> new ResourceNotFoundException("Channel not found: " + channelId));
+        return memberRepository.findByIdServerIdAndIdUserId(channel.getServer().getId(), userId)
                 .map(member -> ChannelAccessResponse.granted(member.getRole()))
                 .orElseGet(ChannelAccessResponse::denied);
     }

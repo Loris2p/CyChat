@@ -75,6 +75,7 @@ class MessageControllerTest {
         var updated = new MessageResponse(messageId, channelId, message.authorId(), "Bonjour corrigé", Instant.EPOCH);
         when(service.listMessages(argThat(this::matchesCaller), eq(channelId), isNull(), eq(50)))
                 .thenReturn(new MessagePage(List.of(message), null));
+        when(service.getMessage(argThat(this::matchesCaller), eq(messageId))).thenReturn(message);
         when(service.sendMessage(argThat(this::matchesCaller), eq(channelId), eq("Bonjour"), eq("retry-1")))
                 .thenReturn(message);
         when(service.updateMessage(argThat(this::matchesCaller), eq(messageId), eq("Bonjour corrigé")))
@@ -88,6 +89,9 @@ class MessageControllerTest {
             mvc.perform(get(historyPath).header(HttpHeaders.AUTHORIZATION, "Bearer test-token"))
                     .andExpect(status().isOk())
                     .andExpect(jsonPath("$.items[0].id").value(messageId.toString()));
+            mvc.perform(get(messagePath).header(HttpHeaders.AUTHORIZATION, "Bearer test-token"))
+                    .andExpect(status().isOk())
+                    .andExpect(jsonPath("$.id").value(messageId.toString()));
             mvc.perform(post(historyPath).header(HttpHeaders.AUTHORIZATION, "Bearer test-token")
                             .header("Idempotency-Key", "retry-1").contentType(MediaType.APPLICATION_JSON)
                             .content("""

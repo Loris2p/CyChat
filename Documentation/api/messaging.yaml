@@ -10,9 +10,10 @@ info:
     `GET /users?ids=...` du service User & Community.
 
     Avant d'accepter ou de servir un message, le service vérifie l'accès au salon auprès du service
-    User & Community (`GET /internal/channels/{channelId}/members/{userId}`). 
+    User & Community (`GET /internal/channels/{channelId}/members/{userId}`).
 
-    Après l'envoi, le service publie l'événement `message.created`.
+    La diffusion de `message.created` via Redis après l'enregistrement est prévue.
+    La publication de cet événement reste à intégrer.
 servers:
   - url: /api/v1
     description: Derrière la passerelle (Spring Cloud Gateway)
@@ -86,6 +87,22 @@ paths:
         in: path
         required: true
         schema: { type: string, format: uuid }
+    get:
+      tags: [Messages]
+      summary: Récupérer un message par son identifiant
+      description: Vérifie que l'utilisateur a accès au salon du message.
+      operationId: getMessage
+      responses:
+        '200':
+          description: Message trouvé.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Message' }
+        '400': { $ref: '#/components/responses/ValidationError' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '429': { $ref: '#/components/responses/TooManyRequests' }
     patch:
       tags: [Messages]
       summary: Modifier le contenu d'un message

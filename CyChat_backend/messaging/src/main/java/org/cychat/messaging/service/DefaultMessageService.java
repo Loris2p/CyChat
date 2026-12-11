@@ -61,6 +61,14 @@ public class DefaultMessageService implements MessageService {
     }
 
     @Override
+    public MessageResponse getMessage(Jwt caller, UUID messageId) {
+        UUID userId = userServiceClient.getCurrentUserId(caller.getTokenValue());
+        Message message = findMessage(messageId);
+        requireChannelAccess(message.getChannelId(), userId);
+        return MessageResponse.from(message);
+    }
+
+    @Override
     public MessageResponse sendMessage(Jwt caller, UUID channelId, String content, String idempotencyKey) {
         UUID authorId = userServiceClient.getCurrentUserId(caller.getTokenValue());
         requireChannelAccess(channelId, authorId);

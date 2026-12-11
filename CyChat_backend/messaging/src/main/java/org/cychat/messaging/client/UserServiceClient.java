@@ -48,7 +48,10 @@ public class UserServiceClient {
         ChannelAccess access = readResponse(restClient.get()
                 .uri("/internal/channels/{channelId}/members/{userId}", channelId, userId)
                 .accept(MediaType.APPLICATION_JSON)
-                .retrieve(), ChannelAccess.class);
+                .retrieve()
+                .onStatus(status -> status.value() == 404, (request, response) -> {
+                    throw new ResponseStatusException(HttpStatus.NOT_FOUND, "Channel not found");
+                }), ChannelAccess.class);
         if (access.allowed() == null) {
             throw unavailable("User service did not return a channel access decision");
         }

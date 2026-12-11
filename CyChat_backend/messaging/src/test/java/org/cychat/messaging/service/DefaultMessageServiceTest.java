@@ -164,6 +164,35 @@ class DefaultMessageServiceTest {
     }
 
     @Test
+    void memberCanReadAnotherAuthorsMessageById() {
+        grantAccess(Role.MEMBER);
+        var message = storedMessage(messageId, UUID.randomUUID(), "Bonjour");
+        when(repository.findById(messageId)).thenReturn(Optional.of(message));
+
+        assertThat(service.getMessage(caller, messageId)).isEqualTo(MessageResponse.from(message));
+    }
+
+    @Test
+    void readingAMissingMessageReturnsNotFound() {
+        when(repository.findById(messageId)).thenReturn(Optional.empty());
+
+        assertThatThrownBy(() -> service.getMessage(caller, messageId))
+                .isInstanceOfSatisfying(ResponseStatusException.class,
+                        ex -> assertThat(ex.getStatusCode()).isEqualTo(HttpStatus.NOT_FOUND));
+        verify(users, never()).checkChannelAccess(any(), any());
+    }
+
+    @Test
+    void readingAMessageWithoutChannelAccessReturnsForbidden() {
+        when(repository.findById(messageId)).thenReturn(Optional.of(storedMessage(messageId, UUID.randomUUID(), "Bonjour")));
+        when(users.checkChannelAccess(channelId, callerId)).thenReturn(new ChannelAccess(false, null));
+
+        assertThatThrownBy(() -> service.getMessage(caller, messageId))
+                .isInstanceOfSatisfying(ResponseStatusException.class,
+                        ex -> assertThat(ex.getStatusCode()).isEqualTo(HttpStatus.FORBIDDEN));
+    }
+
+    @Test
     void memberCannotDeleteAnotherAuthorsMessage() {
         grantAccess(Role.MEMBER);
         when(repository.findById(messageId)).thenReturn(Optional.of(storedMessage(messageId, UUID.randomUUID(), "Bonjour")));
