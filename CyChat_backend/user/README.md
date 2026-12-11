@@ -96,7 +96,7 @@ erDiagram
 
 | Méthode & Route | Consommateur | Description |
 |---|---|---|
-| `GET /internal/channels/{channelId}/members/{userId}` | `cychat-messaging` | Vérifie l'accès au salon et renvoie `{ allowed, role }` |
+| `GET /internal/channels/{channelId}/members/{userId}` | `cychat-messaging` | Renvoie `{ allowed, role }` pour un salon existant, ou `404` si le salon est introuvable |
 | `GET /internal/users/{userId}/servers` | `cychat-sse` | Liste les UUID des serveurs dont l'utilisateur est membre |
 
 ### Observabilité (public)

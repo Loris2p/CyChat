@@ -1,6 +1,7 @@
 package org.cychat.user.controller;
 
 import org.cychat.user.dto.ChannelAccessResponse;
+import org.cychat.user.exception.ResourceNotFoundException;
 import org.cychat.user.model.Channel;
 import org.cychat.user.model.Member;
 import org.cychat.user.model.Role;
@@ -19,6 +20,8 @@ import java.util.Optional;
 import java.util.UUID;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
+import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 
 @ExtendWith(MockitoExtension.class)
@@ -53,12 +56,25 @@ class InternalControllerTest {
     }
 
     @Test
-    void checkChannelAccess_deniesWhenChannelUnknownOrNotMember() {
+    void checkChannelAccess_returnsNotFoundWhenChannelIsUnknown() {
         UUID channelId = UUID.randomUUID();
         UUID userId = UUID.randomUUID();
         when(channelRepository.findById(channelId)).thenReturn(Optional.empty());
 
-        ChannelAccessResponse response = internalController.checkChannelAccess(channelId, userId);
+        assertThatThrownBy(() -> internalController.checkChannelAccess(channelId, userId))
+                .isInstanceOf(ResourceNotFoundException.class);
+        verifyNoInteractions(memberRepository);
+    }
+
+    @Test
+    void checkChannelAccess_deniesWhenUserIsNotMember() {
+        var server = new Server("Team", "CODE");
+        var channel = new Channel(server, "general");
+        UUID userId = UUID.randomUUID();
+        when(channelRepository.findById(channel.getId())).thenReturn(Optional.of(channel));
+        when(memberRepository.findByIdServerIdAndIdUserId(server.getId(), userId)).thenReturn(Optional.empty());
+
+        ChannelAccessResponse response = internalController.checkChannelAccess(channel.getId(), userId);
 
         assertThat(response.allowed()).isFalse();
         assertThat(response.role()).isNull();

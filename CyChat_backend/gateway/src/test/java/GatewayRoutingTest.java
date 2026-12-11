@@ -117,7 +117,7 @@ class GatewayRoutingTest {
     }
 
     @Test
-    @DisplayName("/channels/{id}/messages va vers Messaging (lecture et écriture)")
+    @DisplayName("Les routes de lecture et d’écriture des messages vont vers Messaging")
     void messagesGoToMessaging() {
         assertBody(get("/api/v1/channels/42/messages"), "messaging /api/v1/channels/42/messages");
 
@@ -125,6 +125,12 @@ class GatewayRoutingTest {
                 .header(HttpHeaders.AUTHORIZATION, "Bearer valid-token")
                 .bodyValue("{\"content\":\"salut\"}")
                 .exchange(), "messaging /api/v1/channels/42/messages");
+
+        assertBody(client.patch().uri("/api/v1/messages/abc")
+                .header(HttpHeaders.AUTHORIZATION, "Bearer valid-token")
+                .contentType(MediaType.APPLICATION_JSON)
+                .bodyValue("{\"content\":\"salut corrigé\"}")
+                .exchange(), "messaging /api/v1/messages/abc");
 
         assertBody(client.delete().uri("/api/v1/messages/abc")
                 .header(HttpHeaders.AUTHORIZATION, "Bearer valid-token")

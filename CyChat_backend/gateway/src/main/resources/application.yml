@@ -23,7 +23,7 @@ spring:
               uri: ${cychat.services.messaging-url}
               predicates:
                 - Path=/api/v1/channels/*/messages,/api/v1/messages/*
-                - Method=POST,DELETE
+                - Method=POST,PATCH,DELETE
               filters:
                 - name: RequestRateLimiter
                   args:

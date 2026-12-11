@@ -50,6 +50,7 @@ Les chemins ne sont pas réécrits : chaque service sert déjà le préfixe `/ap
 | `/api/v1/channels/{id}/messages` | `GET` | Messaging | 20, 40 |
 | `/api/v1/channels/{id}/messages` | `POST` | Messaging | 5, 10 |
 | `/api/v1/messages/{id}` | `GET` | Messaging | 20, 40 |
+| `/api/v1/messages/{id}` | `PATCH` | Messaging | 5, 10 |
 | `/api/v1/messages/{id}` | `DELETE` | Messaging | 5, 10 |
 | `/api/v1/stream/**` | toutes | Real-Time (SSE) | 2, 5  |
 | `/api/v1/presence/**` | toutes | Real-Time (SSE) | 2, 5 |
