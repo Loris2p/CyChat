@@ -7,6 +7,7 @@ import jakarta.validation.constraints.Size;
 import org.cychat.messaging.dto.MessageCreateRequest;
 import org.cychat.messaging.dto.MessagePage;
 import org.cychat.messaging.dto.MessageResponse;
+import org.cychat.messaging.dto.MessageUpdateRequest;
 import org.cychat.messaging.service.MessageService;
 import org.springframework.beans.factory.ObjectProvider;
 import org.springframework.http.HttpStatus;
@@ -16,6 +17,7 @@ import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.security.oauth2.jwt.Jwt;
 import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PatchMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
@@ -69,6 +71,19 @@ public class MessageController {
         MessageResponse message = requireService().sendMessage(caller, channelId, request.content(), idempotencyKey);
         URI location = URI.create("/api/v1/messages/" + message.id());
         return ResponseEntity.created(location).body(message);
+    }
+
+    @PatchMapping(
+            value = "/messages/{messageId}",
+            consumes = MediaType.APPLICATION_JSON_VALUE,
+            produces = MediaType.APPLICATION_JSON_VALUE
+    )
+    public MessageResponse updateMessage(
+            @AuthenticationPrincipal Jwt caller,
+            @PathVariable UUID messageId,
+            @Valid @RequestBody MessageUpdateRequest request
+    ) {
+        return requireService().updateMessage(caller, messageId, request.content());
     }
 
     //Delete | Suppression d'un message

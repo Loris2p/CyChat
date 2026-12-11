@@ -12,5 +12,7 @@ public interface MessageService {
 
     MessageResponse sendMessage(Jwt caller, UUID channelId, String content, String idempotencyKey);
 
+    MessageResponse updateMessage(Jwt caller, UUID messageId, String content);
+
     void deleteMessage(Jwt caller, UUID messageId);
 }

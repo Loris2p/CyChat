@@ -61,7 +61,8 @@ paths:
           required: false
           description: |
             Identifiant fourni par le client pour éviter un doublon si l'envoi est répété après un échec
-            réseau. Optionnel.
+            réseau. Optionnel. Une répétition avec le contenu d'origine renvoie le message existant,
+            y compris son contenu actuel s'il a été modifié. Une réutilisation avec un autre contenu est rejetée.
           schema: { type: string, maxLength: 64 }
       requestBody:
         required: true
@@ -85,6 +86,29 @@ paths:
         in: path
         required: true
         schema: { type: string, format: uuid }
+    patch:
+      tags: [Messages]
+      summary: Modifier le contenu d'un message
+      description: |
+        Seul l'auteur peut modifier le champ `content` d'un message s'il a toujours accès au salon.
+        `content` contient le nouveau texte complet. L'identifiant du message et sa date de création sont conservés.
+      operationId: updateMessage
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/MessageUpdate' }
+      responses:
+        '200':
+          description: Message modifié.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Message' }
+        '400': { $ref: '#/components/responses/ValidationError' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '429': { $ref: '#/components/responses/TooManyRequests' }
     delete:
       tags: [Messages]
       summary: Supprimer un message
@@ -169,6 +193,15 @@ components:
       properties:
         content:
           type: string
+          minLength: 1
+          maxLength: 2000
+    MessageUpdate:
+      type: object
+      required: [content]
+      properties:
+        content:
+          type: string
+          description: Texte complet du message, avec au moins un caractère hors espace.
           minLength: 1
           maxLength: 2000
     MessagePage:

@@ -8,6 +8,9 @@ import jakarta.persistence.Id;
 import jakarta.persistence.Table;
 import org.hibernate.annotations.Generated;
 
+import java.nio.charset.StandardCharsets;
+import java.security.MessageDigest;
+import java.security.NoSuchAlgorithmException;
 import java.time.Instant;
 import java.util.UUID;
 
@@ -28,6 +31,12 @@ public class Message {
 
     @Column(nullable = false, length = 2000)
     private String content;
+
+    @Column(name = "idempotency_key", insertable = false, updatable = false, length = 64)
+    private String idempotencyKey;
+
+    @Column(name = "idempotency_content_hash")
+    private byte[] idempotencyContentHash;
 
     @Generated
     @Column(name = "created_at", nullable = false, insertable = false, updatable = false)
@@ -60,5 +69,30 @@ public class Message {
 
     public Instant getCreatedAt() {
         return createdAt;
+    }
+
+    public void replaceContent(String newContent) {
+        if (content.equals(newContent)) {
+            return;
+        }
+        if (idempotencyKey != null && idempotencyContentHash == null) {
+            idempotencyContentHash = hashContent(content);
+        }
+        content = newContent;
+    }
+
+    public boolean matchesOriginalContent(String originalContent) {
+        if (idempotencyContentHash == null) {
+            return content.equals(originalContent);
+        }
+        return MessageDigest.isEqual(idempotencyContentHash, hashContent(originalContent));
+    }
+
+    private static byte[] hashContent(String value) {
+        try {
+            return MessageDigest.getInstance("SHA-256").digest(value.getBytes(StandardCharsets.UTF_8));
+        } catch (NoSuchAlgorithmException ex) {
+            throw new IllegalStateException("SHA-256 is unavailable", ex);
+        }
     }
 }

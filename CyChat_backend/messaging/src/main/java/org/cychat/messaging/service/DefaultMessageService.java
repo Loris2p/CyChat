@@ -7,9 +7,11 @@ import org.cychat.messaging.dto.MessagePage;
 import org.cychat.messaging.dto.MessageResponse;
 import org.cychat.messaging.model.Message;
 import org.cychat.messaging.repository.MessageRepository;
+import org.springframework.dao.OptimisticLockingFailureException;
 import org.springframework.http.HttpStatus;
 import org.springframework.security.oauth2.jwt.Jwt;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.server.ResponseStatusException;
 
 import java.nio.charset.StandardCharsets;
@@ -63,21 +65,42 @@ public class DefaultMessageService implements MessageService {
         UUID authorId = userServiceClient.getCurrentUserId(caller.getTokenValue());
         requireChannelAccess(channelId, authorId);
 
-        //TODO: Implement idempotency key handling
-        if (idempotencyKey != null) {
-            throw new ResponseStatusException(HttpStatus.NOT_IMPLEMENTED, "Idempotency-Key is not supported yet");
+        if (idempotencyKey == null) {
+            Message saved = messageRepository.saveAndFlush(new Message(channelId, authorId, content));
+            return MessageResponse.from(saved);
         }
 
-        //saveEnFlush : execution immédiate de la requete SQL pour recuperer l'id du message créé
-        Message saved = messageRepository.saveAndFlush(new Message(channelId, authorId, content));
+        Message saved = messageRepository.storeWithIdempotencyKey(channelId, authorId, content, idempotencyKey)
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Message was deleted"));
+        if (!saved.matchesOriginalContent(content)) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Idempotency-Key was already used with different content");
+        }
         return MessageResponse.from(saved);
+    }
+
+    @Override
+    @Transactional
+    public MessageResponse updateMessage(Jwt caller, UUID messageId, String content) {
+        UUID userId = userServiceClient.getCurrentUserId(caller.getTokenValue());
+        Message message = findMessage(messageId);
+        if (!message.getAuthorId().equals(userId)) {
+            throw new ResponseStatusException(HttpStatus.FORBIDDEN, "Only the author may edit a message");
+        }
+        requireChannelAccess(message.getChannelId(), userId);
+
+        message.replaceContent(content);
+        try {
+            messageRepository.flush();
+        } catch (OptimisticLockingFailureException ex) {
+            throw new ResponseStatusException(HttpStatus.NOT_FOUND, "Message not found", ex);
+        }
+        return MessageResponse.from(message);
     }
 
     @Override
     public void deleteMessage(Jwt caller, UUID messageId) {
         UUID userId = userServiceClient.getCurrentUserId(caller.getTokenValue());
-        Message message = messageRepository.findById(messageId)
-                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Message not found"));
+        Message message = findMessage(messageId);
 
         if (!message.getAuthorId().equals(userId)) {
             ChannelAccess access = requireChannelAccess(message.getChannelId(), userId);
@@ -86,6 +109,11 @@ public class DefaultMessageService implements MessageService {
             }
         }
         messageRepository.deleteById(messageId);
+    }
+
+    private Message findMessage(UUID messageId) {
+        return messageRepository.findById(messageId)
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Message not found"));
     }
 
     private ChannelAccess requireChannelAccess(UUID channelId, UUID userId) {

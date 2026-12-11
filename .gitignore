@@ -6,3 +6,4 @@
 !.env.example
 .clever.json
 /CyChat_Front/src/environments/environment.ts
+/home/cytech/cours/ing3/Microservices/CyChat/CyChat_backend/gateway/dev/get-token.html
