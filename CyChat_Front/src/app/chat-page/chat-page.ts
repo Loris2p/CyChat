@@ -1,13 +1,17 @@
 import { DatePipe } from '@angular/common';
 import { Component, computed, DestroyRef, ElementRef, inject, signal, viewChild } from '@angular/core';
 import { takeUntilDestroyed, toObservable } from '@angular/core/rxjs-interop';
-import { Observable, catchError, map, of, switchMap, tap } from 'rxjs';
+import { Router } from '@angular/router';
+import { Observable, catchError, forkJoin, map, of, switchMap, tap } from 'rxjs';
+import { AuthService } from '../core/auth/auth.service';
 import { ChatDataService } from '../core/data/chat-data.service';
-import { Message, Server, User, Channel } from '../core/models/chat.models';
+import { Message, Server, User, Channel, Member } from '../core/models/chat.models';
 import { ThemeMode, ThemeService } from '../core/theme/theme.service';
 import { ServerBar } from '../server-bar/server-bar';
 import { ServerDialog } from '../server-dialog/server-dialog';
 import { ChannelList } from '../channel-list/channel-list';
+import { MessageInput } from '../message-input/message-input';
+import { MemberList } from '../member-list/member-list';
 
 type LoadState = 'loading' | 'ready' | 'error';
 
@@ -29,11 +33,13 @@ interface Failed {
 
 @Component({
   selector: 'chat-page',
-  imports: [DatePipe, ServerBar, ServerDialog, ChannelList],
+  imports: [DatePipe, ServerBar, ServerDialog, ChannelList, MessageInput, MemberList],
   templateUrl: './chat-page.html',
   styleUrl: './chat-page.css',
 })
 export class ChatPage {
+  private readonly auth = inject(AuthService);
+  private readonly router = inject(Router);
   private readonly data = inject(ChatDataService);
   private readonly destroyRef = inject(DestroyRef);
   protected readonly theme = inject(ThemeService);
@@ -49,7 +55,7 @@ export class ChatPage {
   protected readonly activeServer = computed(
     () => this.servers().find((s) => s.id === this.activeServerId()) ?? null,
   );
- 
+
   protected readonly channels = signal<Channel[]>([]);
   protected readonly activeChannelId = signal<string | null>(null);
   protected readonly channelName = computed(
@@ -58,6 +64,19 @@ export class ChatPage {
   protected readonly currentUser = signal<User | null>(null);
   protected readonly messages = signal<Message[]>([]);
   private readonly authors = signal<Map<string, User>>(new Map());
+  protected readonly sending = signal(false);
+  protected readonly inputDisabled = computed(
+    () => this.state() !== 'ready' || this.activeChannelId() === null || this.sending(),
+  );
+  protected readonly inputPlaceholder = computed(() => {
+    const name = this.channelName();
+    return name ? `Envoyer un message dans #${name}` : 'Aucun salon sélectionné';
+  });
+
+  protected readonly members = signal<Member[]>([]);
+  protected readonly onlineUserIds = signal<string[]>([]);
+  protected readonly membersLoading = signal(false);
+  protected readonly membersFailed = signal(false);
 
   protected readonly themeModes: { mode: ThemeMode; label: string }[] = [
     { mode: 'light', label: 'Clair' },
@@ -67,22 +86,18 @@ export class ChatPage {
 
   constructor() {
     this.data
-      .getMyServers()
-      .pipe(takeUntilDestroyed(this.destroyRef))
+      .getCurrentUser()
+      .pipe(
+        tap((user) => this.currentUser.set(user)),
+        switchMap(() => this.data.getMyServers()),
+        takeUntilDestroyed(this.destroyRef),
+      )
       .subscribe({
         next: (servers) => {
           this.servers.set(servers);
           this.activeServerId.set(servers[0]?.id ?? null);
-          if (servers.length === 0) this.state.set('ready'); 
+          if (servers.length === 0) this.state.set('ready');
         },
-        error: (err: unknown) => this.fail(err),
-      });
- 
-    this.data
-      .getCurrentUser()
-      .pipe(takeUntilDestroyed(this.destroyRef))
-      .subscribe({
-        next: (user) => this.currentUser.set(user),
         error: (err: unknown) => this.fail(err),
       });
 
@@ -107,7 +122,7 @@ export class ChatPage {
         this.channels.set(result.channels);
         const channel = result.channels.find((c) => c.name === 'project') ?? result.channels[0];
         this.activeChannelId.set(channel?.id ?? null);
-        if (!channel) this.state.set('ready'); 
+        if (!channel) this.state.set('ready');
       });
 
     toObservable(this.activeChannelId)
@@ -133,23 +148,86 @@ export class ChatPage {
         this.state.set('ready');
         setTimeout(() => this.scrollToBottom());
       });
+    
+    toObservable(this.activeServerId)
+      .pipe(
+        tap((serverId) => {
+          this.members.set([]);
+          this.onlineUserIds.set([]);
+          this.membersFailed.set(false);
+          this.membersLoading.set(serverId !== null);
+        }),
+        switchMap((serverId) =>
+          serverId === null
+            ? of(null)
+            : forkJoin({
+                members: this.data.getMembers(serverId),
+                online: this.data.getOnlineUserIds(serverId),
+              }).pipe(catchError(() => of(false as const))),
+        ),
+        takeUntilDestroyed(this.destroyRef),
+      )
+      .subscribe((result) => {
+        this.membersLoading.set(false);
+        if (result === null) return;
+        if (result === false) {
+          this.membersFailed.set(true);
+          return;
+        }
+        this.members.set(result.members);
+        this.onlineUserIds.set(result.online);
+      });
   }
 
   protected onServerSelected(serverId: string): void {
     this.activeServerId.set(serverId);
   }
 
+  protected async onLogout(): Promise<void> {
+    await this.auth.logout();
+    await this.router.navigateByUrl('/');
+  }
+
   protected onChannelSelected(channelId: string): void {
     this.activeChannelId.set(channelId);
   }
- 
+
   protected onAddRequested(): void {
     this.serverDialog().open();
   }
 
   protected onServerAdded(server: Server): void {
-    this.servers.update((list) => (list.some((s) => s.id === server.id) ? list : [...list, server]));
+    this.servers.update((list) =>
+      list.some((s) => s.id === server.id) ? list : [...list, server],
+    );
     this.activeServerId.set(server.id);
+  }
+
+  protected onMessageSent(content: string): void {
+    const channelId = this.activeChannelId();
+    if (!channelId || this.sending()) return;
+
+    this.sending.set(true);
+    this.data
+      .sendMessage(channelId, content)
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe({
+        next: (message) => {
+          this.sending.set(false);
+          if (this.activeChannelId() !== message.channelId) return;
+
+          const me = this.currentUser();
+          if (me && !this.authors().has(me.id)) {
+            this.authors.update((map) => new Map(map).set(me.id, me));
+          }
+          this.messages.update((list) => [...list, message]);
+          setTimeout(() => this.scrollToBottom());
+        },
+        error: (err: unknown) => {
+          this.sending.set(false);
+          this.fail(err);
+        },
+      });
   }
 
   protected authorName(message: Message): string {
@@ -174,12 +252,12 @@ export class ChatPage {
       catchError((err: unknown) => of<Failed>({ ok: false, message: this.messageOf(err) })),
     );
   }
- 
+
   private fail(err: unknown): void {
     this.errorMessage.set(this.messageOf(err));
     this.state.set('error');
   }
- 
+
   private messageOf(err: unknown): string {
     return err instanceof Error ? err.message : 'Erreur inconnue.';
   }

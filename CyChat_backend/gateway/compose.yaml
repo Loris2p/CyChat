@@ -1,0 +1,21 @@
+# Services factices pour développer la gateway sans les vrais services.
+# Chaque conteneur renvoie la requête qu'il a reçue (chemin, méthode, en-têtes),
+# ce qui permet de voir quel service a répondu et ce que la gateway a transmis.
+services:
+  user-community:
+    image: traefik/whoami
+    command: ["--name", "user-community"]
+    ports:
+      - "8081:80"
+
+  messaging:
+    image: traefik/whoami
+    command: ["--name", "messaging"]
+    ports:
+      - "8082:80"
+
+  realtime:
+    image: traefik/whoami
+    command: ["--name", "realtime"]
+    ports:
+      - "8083:80"

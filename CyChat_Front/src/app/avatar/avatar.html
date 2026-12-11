@@ -1,0 +1,5 @@
+@if (showImage()) {
+  <img [src]="user().avatarUrl" alt="" (error)="failedUrl.set(user().avatarUrl ?? null)" />
+} @else {
+  <span aria-hidden="true">{{ initial() }}</span>
+}

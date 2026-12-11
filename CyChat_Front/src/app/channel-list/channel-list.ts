@@ -1,9 +1,10 @@
 import { Component, input, output } from '@angular/core';
 import { Channel, User } from '../core/models/chat.models';
+import { Avatar } from '../avatar/avatar';
 
 @Component({
   selector: 'channel-list',
-  imports: [],
+  imports: [Avatar],
   templateUrl: './channel-list.html',
   styleUrl: './channel-list.css',
 })
