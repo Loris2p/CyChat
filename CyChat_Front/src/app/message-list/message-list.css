@@ -1,0 +1,55 @@
+:host {
+  position: relative; 
+  display: block;
+  flex: 1 1 auto;
+  min-height: 0;
+  background: var(--color-bg);
+  color: var(--color-text);
+}
+
+.scroller {
+  height: 100%;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+
+.scroller:focus-visible {
+  outline: 2px solid var(--color-focus-ring);
+  outline-offset: -2px;
+}
+
+.list {
+  margin: 0;
+  padding: var(--space-3) 0;
+  list-style: none;
+}
+
+.state {
+  margin: 0;
+  padding: var(--space-4);
+  color: var(--color-text-muted);
+}
+
+.state[role='alert'] {
+  color: var(--color-danger);
+}
+
+.new-messages {
+  position: absolute;
+  bottom: var(--space-3);
+  left: 50%;
+  padding: var(--space-1) var(--space-3);
+  border: 0;
+  border-radius: var(--radius-l);
+  background: var(--color-accent);
+  color: var(--color-on-accent);
+  font: inherit;
+  font-size: var(--font-size-s);
+  transform: translateX(-50%);
+  cursor: pointer;
+}
+
+.new-messages:focus-visible {
+  outline: 2px solid var(--color-focus-ring);
+  outline-offset: 2px;
+}

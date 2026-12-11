@@ -46,38 +46,6 @@
   background: var(--color-bg);
 }
 
-.messages {
-  flex: 1 1 auto;
-  min-height: 0;
-  overflow-y: auto;
-  overflow-wrap: anywhere;
-}
-
-.messages:focus-visible {
-  outline: 2px solid var(--color-focus-ring);
-  outline-offset: -2px;
-}
-
-.messages ul {
-  margin: var(--space-3) 0 0;
-  padding: 0;
-  list-style: none;
-}
-
-.messages li {
-  margin-bottom: var(--space-3);
-}
-
-.author {
-  font-weight: 600;
-}
-
-.time {
-  margin-left: var(--space-2);
-  color: var(--color-text-muted);
-  font-size: var(--font-size-s);
-}
-
 .message-input {
   flex: none;
   background: var(--color-surface-raised);

@@ -21,28 +21,14 @@
         [serverName]="activeServer()?.name ?? ''"
       />
 
-    <section class="block messages" #scroller aria-label="Messages" tabindex="0">
-      @switch (state()) {
-        @case ('loading') {
-          <p>Chargement…</p>
-        }
-        @case ('error') {
-          <p role="alert">Erreur : {{ errorMessage() }}</p>
-        }
-        @default {
-          <strong>MessageList ({{ messages().length }} messages)</strong>
-          <ul>
-            @for (m of messages(); track m.id) {
-              <li>
-                <span class="author">{{ authorName(m) }}</span>
-                <time class="time" [attr.datetime]="m.createdAt">{{ m.createdAt | date: 'HH:mm' }}</time>
-                <div>{{ m.content }}</div>
-              </li>
-            }
-          </ul>
-        }
-      }
-    </section>
+      <message-list
+        [messages]="messages()"
+        [authors]="authors()"
+        [currentUserId]="currentUser()?.id ?? null"
+        [state]="state()"
+        [errorMessage]="errorMessage()"
+        [hasChannel]="activeChannelId() !== null"
+      />
 
     <div class="block message-input">
       <app-message-input
