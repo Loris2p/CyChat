@@ -1,0 +1,22 @@
+<article class="item" [class.grouped]="!showHeader()">
+  @if (showHeader()) {
+    <app-avatar class="avatar" [user]="displayAuthor()" [size]="40" aria-hidden="true" />
+  } @else {
+    <time class="side-time" [attr.datetime]="message().createdAt" [attr.title]="fullTime()">{{ shortTime() }}</time>
+  }
+
+  <div class="body">
+    @if (showHeader()) {
+      <p class="meta">
+        <span class="author">{{ pseudo() }}</span>
+        @if (isMe()) {
+          <span class="me">(vous)</span>
+        }
+        <time class="time" [attr.datetime]="message().createdAt" [attr.title]="fullTime()">{{ time() }}</time>
+      </p>
+    } @else {
+      <span class="sr-only">{{ pseudo() }} : </span>
+    }
+    <p class="content">{{ message().content }}</p>
+  </div>
+</article>

@@ -1,5 +1,4 @@
-import { DatePipe } from '@angular/common';
-import { Component, computed, DestroyRef, ElementRef, inject, signal, viewChild } from '@angular/core';
+import { Component, computed, DestroyRef, inject, signal, viewChild } from '@angular/core';
 import { takeUntilDestroyed, toObservable } from '@angular/core/rxjs-interop';
 import { Observable, catchError, forkJoin, map, of, switchMap, tap } from 'rxjs';
 import { ChatDataService } from '../core/data/chat-data.service';
@@ -10,6 +9,7 @@ import { ChannelList } from '../channel-list/channel-list';
 import { MessageInput } from '../message-input/message-input';
 import { MemberList } from '../member-list/member-list';
 import { ChatHeader } from '../chat-header/chat-header';
+import { MessageList } from '../message-list/message-list';
 
 type LoadState = 'loading' | 'ready' | 'error';
 
@@ -31,7 +31,7 @@ interface Failed {
 
 @Component({
   selector: 'chat-page',
-  imports: [DatePipe, ServerBar, ServerDialog, ChannelList, MessageInput, MemberList, ChatHeader],
+  imports: [ServerBar, ServerDialog, ChannelList, MessageInput, MemberList, ChatHeader, MessageList],
   templateUrl: './chat-page.html',
   styleUrl: './chat-page.css',
 })
@@ -39,7 +39,6 @@ export class ChatPage {
   private readonly data = inject(ChatDataService);
   private readonly destroyRef = inject(DestroyRef);
 
-  private readonly scroller = viewChild<ElementRef<HTMLElement>>('scroller');
   private readonly serverDialog = viewChild.required(ServerDialog);
 
   protected readonly state = signal<LoadState>('loading');
@@ -58,7 +57,7 @@ export class ChatPage {
   );
   protected readonly currentUser = signal<User | null>(null);
   protected readonly messages = signal<Message[]>([]);
-  private readonly authors = signal<Map<string, User>>(new Map());
+  protected readonly authors = signal<Map<string, User>>(new Map());
   protected readonly sending = signal(false);
   protected readonly inputDisabled = computed(
     () => this.state() !== 'ready' || this.activeChannelId() === null || this.sending(),
@@ -135,7 +134,6 @@ export class ChatPage {
         this.authors.set(new Map(result.authors.map((u) => [u.id, u])));
         this.messages.set([...result.messages].reverse());
         this.state.set('ready');
-        setTimeout(() => this.scrollToBottom());
       });
     
     toObservable(this.activeServerId)
@@ -205,17 +203,12 @@ export class ChatPage {
             this.authors.update((map) => new Map(map).set(me.id, me));
           }
           this.messages.update((list) => [...list, message]);
-          setTimeout(() => this.scrollToBottom());
         },
         error: (err: unknown) => {
           this.sending.set(false);
           this.fail(err);
         },
       });
-  }
-
-  protected authorName(message: Message): string {
-    return this.authors().get(message.authorId)?.pseudo ?? 'inconnu';
   }
 
   private loadChannels(serverId: string): Observable<ChannelsLoaded | Failed> {
@@ -244,10 +237,5 @@ export class ChatPage {
 
   private messageOf(err: unknown): string {
     return err instanceof Error ? err.message : 'Erreur inconnue.';
-  }
-
-  private scrollToBottom(): void {
-    const element = this.scroller()?.nativeElement;
-    if (element) element.scrollTop = element.scrollHeight;
   }
 }

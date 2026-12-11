@@ -1,0 +1,37 @@
+<div
+  #scroller
+  class="scroller"
+  role="log"
+  aria-label="Messages"
+  aria-live="polite"
+  aria-relevant="additions"
+  tabindex="0"
+  (scroll)="onScroll()"
+>
+  @if (state() === 'error') {
+    <p class="state" role="alert">Impossible de charger les messages : {{ errorMessage() }}</p>
+  } @else if (state() === 'loading') {
+    <p class="state">Chargement des messages…</p>
+  } @else if (!hasChannel()) {
+    <p class="state">Sélectionnez un salon pour afficher ses messages.</p>
+  } @else if (rows().length === 0) {
+    <p class="state">Aucun message pour l'instant. Écrivez le premier !</p>
+  } @else {
+    <ul class="list">
+      @for (row of rows(); track row.message.id) {
+        <li>
+          <message-item
+            [message]="row.message"
+            [author]="row.author"
+            [isMe]="row.isMe"
+            [showHeader]="row.showHeader"
+          />
+        </li>
+      }
+    </ul>
+  }
+</div>
+
+@if (hasNewMessages()) {
+  <button type="button" class="new-messages" (click)="jumpToBottom()">Nouveaux messages ↓</button>
+}
