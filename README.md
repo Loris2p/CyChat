@@ -115,5 +115,18 @@ gh workflow run deploy.yml -f target=all
 - Chaque microservice expose :
   - `GET /actuator/health` (statut de santé)
   - `GET /actuator/prometheus` (métriques au format Prometheus)
+
+### En local avec Docker Compose
+
+À la racine du dépôt, créez `.env` à partir du modèle si nécessaire (`cp .env.example .env`), puis renseignez les variables nécessaires aux services locaux. Lancez ensuite toute la stack, y compris Prometheus et Grafana :
+
+```bash
+docker compose --profile local-infra up --build
+```
+
+Prometheus est accessible sur [http://localhost:9090](http://localhost:9090) et Grafana sur [http://localhost:3000](http://localhost:3000). La configuration locale [`monitoring/prometheus/prometheus.local.yml`](monitoring/prometheus/prometheus.local.yml) collecte les services backend du Compose.
+
+### En production sur Clever Cloud
+
 - **`cychat-prometheus`** collecte automatiquement les 5 microservices en HTTPS selon [`monitoring/prometheus/prometheus.yml`](monitoring/prometheus/prometheus.yml).
 - **`cychat-grafana`** charge automatiquement la datasource Prometheus au démarrage via [`monitoring/grafana/provisioning/datasources/prometheus.yml`](monitoring/grafana/provisioning/datasources/prometheus.yml) et la variable `PROMETHEUS_URL`.
