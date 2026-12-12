@@ -1,4 +1,4 @@
-import { Component, computed, DestroyRef, inject, signal, viewChild } from '@angular/core';
+import { Component, computed, DestroyRef, inject, Injector, signal, viewChild, afterNextRender } from '@angular/core';
 import { takeUntilDestroyed, toObservable } from '@angular/core/rxjs-interop';
 import { Observable, catchError, forkJoin, map, of, switchMap, tap } from 'rxjs';
 import { ChatDataService } from '../core/data/chat-data.service';
@@ -47,6 +47,7 @@ interface Failed {
   ],
   templateUrl: './chat-page.html',
   styleUrl: './chat-page.css',
+  host: { '(keydown.escape)': 'closeDrawers(true)' },
 })
 export class ChatPage {
   private readonly data = inject(ChatDataService);
@@ -199,6 +200,7 @@ export class ChatPage {
 
   protected onChannelSelected(channelId: string): void {
     this.activeChannelId.set(channelId);
+    this.navOpen.set(false);
   }
 
   protected onAddRequested(): void {
@@ -541,5 +543,43 @@ export class ChatPage {
 
   private messageOf(err: unknown): string {
     return err instanceof Error ? err.message : 'Erreur inconnue.';
+  }
+
+    private readonly injector = inject(Injector);
+  private readonly header = viewChild.required(ChatHeader);
+
+  protected readonly navOpen = signal(false);
+  protected readonly membersOpen = signal(false);
+
+  protected toggleNav(): void {
+    const open = !this.navOpen();
+    this.navOpen.set(open);
+    this.membersOpen.set(false);
+    if (open) this.focusFirstIn('nav-drawer');
+  }
+
+  protected toggleMembers(): void {
+    this.membersOpen.update((open) => !open);
+    this.navOpen.set(false);
+  }
+
+  /** Ferme les tiroirs ; avec `restoreFocus`, le focus revient sur le bouton qui l'avait ouvert. */
+  protected closeDrawers(restoreFocus = false): void {
+    const nav = this.navOpen();
+    const members = this.membersOpen();
+    if (!nav && !members) return;
+    this.navOpen.set(false);
+    this.membersOpen.set(false);
+    if (restoreFocus) {
+      if (nav) this.header().focusNavButton();
+      else this.header().focusMembersButton();
+    }
+  }
+
+  private focusFirstIn(id: string): void {
+    afterNextRender(
+      () => document.getElementById(id)?.querySelector<HTMLElement>('button')?.focus(),
+      { injector: this.injector },
+    );
   }
 }
