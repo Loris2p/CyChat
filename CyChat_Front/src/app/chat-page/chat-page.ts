@@ -2,6 +2,7 @@ import { Component, computed, DestroyRef, inject, signal, viewChild } from '@ang
 import { takeUntilDestroyed, toObservable } from '@angular/core/rxjs-interop';
 import { Observable, catchError, forkJoin, map, of, switchMap, tap } from 'rxjs';
 import { ChatDataService } from '../core/data/chat-data.service';
+import { ToastService } from '../core/notifications/toast.service';
 import { Message, Server, User, Channel, Member } from '../core/models/chat.models';
 import { ServerBar } from '../server-bar/server-bar';
 import { ServerDialog } from '../server-dialog/server-dialog';
@@ -38,6 +39,7 @@ interface Failed {
 })
 export class ChatPage {
   private readonly data = inject(ChatDataService);
+  private readonly toast = inject(ToastService);
   private readonly destroyRef = inject(DestroyRef);
 
   private readonly serverDialog = viewChild.required(ServerDialog);
@@ -212,7 +214,7 @@ export class ChatPage {
         },
         error: (err: unknown) => {
           this.sending.set(false);
-          this.fail(err);
+          this.notifyError(err);
         },
       });
   }
@@ -250,7 +252,7 @@ export class ChatPage {
             list.map((m) => (m.id === updated.id ? updated : m)),
           );
         },
-        error: (err: unknown) => this.fail(err),
+        error: (err: unknown) => this.notifyError(err),
       });
   }
 
@@ -262,7 +264,7 @@ export class ChatPage {
         next: () => {
           this.messages.update((list) => list.filter((m) => m.id !== messageId));
         },
-        error: (err: unknown) => this.fail(err),
+        error: (err: unknown) => this.notifyError(err),
       });
   }
 
@@ -278,7 +280,7 @@ export class ChatPage {
           this.channels.update((list) => [...list, channel]);
           this.activeChannelId.set(channel.id);
         },
-        error: (err: unknown) => this.fail(err),
+        error: (err: unknown) => this.notifyError(err),
       });
   }
 
@@ -295,7 +297,7 @@ export class ChatPage {
             list.map((c) => (c.id === updated.id ? updated : c)),
           );
         },
-        error: (err: unknown) => this.fail(err),
+        error: (err: unknown) => this.notifyError(err),
       });
   }
 
@@ -312,7 +314,7 @@ export class ChatPage {
           this.channels.set(remaining);
           this.activeChannelId.set(remaining[0]?.id ?? null);
         },
-        error: (err: unknown) => this.fail(err),
+        error: (err: unknown) => this.notifyError(err),
       });
   }
 
@@ -332,8 +334,22 @@ export class ChatPage {
             this.state.set('ready');
           }
         },
-        error: (err: unknown) => this.fail(err),
+        error: (err: unknown) => this.notifyError(err),
       });
+  }
+
+  protected onRetry(): void {
+    const channelId = this.activeChannelId();
+    if (channelId) {
+      this.activeChannelId.set(null);
+      this.activeChannelId.set(channelId);
+      return;
+    }
+    const serverId = this.activeServerId();
+    if (serverId) {
+      this.activeServerId.set(null);
+      this.activeServerId.set(serverId);
+    }
   }
 
   protected onProfileUpdated(user: User): void {
@@ -370,6 +386,10 @@ export class ChatPage {
       }),
       catchError((err: unknown) => of<Failed>({ ok: false, message: this.messageOf(err) })),
     );
+  }
+
+  private notifyError(err: unknown): void {
+    this.toast.error(this.messageOf(err));
   }
 
   private fail(err: unknown): void {

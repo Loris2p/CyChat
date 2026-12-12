@@ -9,7 +9,10 @@
   (scroll)="onScroll()"
 >
   @if (state() === 'error') {
-    <p class="state" role="alert">Impossible de charger les messages : {{ errorMessage() }}</p>
+    <div class="state error-state" role="alert">
+      <p>Impossible de charger les messages : {{ errorMessage() }}</p>
+      <button type="button" class="retry-btn" (click)="retryRequested.emit()">Réessayer</button>
+    </div>
   } @else if (state() === 'loading') {
     <p class="state">Chargement des messages…</p>
   } @else if (!hasChannel()) {

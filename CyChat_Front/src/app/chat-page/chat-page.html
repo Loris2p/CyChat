@@ -39,6 +39,7 @@
         [hasMore]="nextCursor() !== null"
         [loadingMore]="loadingMore()"
         (loadMore)="onLoadMoreMessages()"
+        (retryRequested)="onRetry()"
         (messageEdited)="onMessageEdited($event)"
         (messageDeleted)="onMessageDeleted($event)"
       />

@@ -34,6 +34,32 @@
   color: var(--color-danger);
 }
 
+.error-state {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--space-2);
+}
+
+.error-state p {
+  margin: 0;
+}
+
+.retry-btn {
+  padding: var(--space-1) var(--space-3);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-m);
+  background: var(--color-surface);
+  color: var(--color-text);
+  font: inherit;
+  font-size: var(--font-size-s);
+  cursor: pointer;
+}
+
+.retry-btn:hover {
+  background: var(--color-surface-raised);
+}
+
 .new-messages {
   position: absolute;
   bottom: var(--space-3);
