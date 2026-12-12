@@ -7,6 +7,7 @@ import { Message, Server, User, Channel, Member, Role } from '../core/models/cha
 import { SseEvent, SseService } from '../core/realtime/sse.service';
 import { ServerBar } from '../server-bar/server-bar';
 import { ServerDialog } from '../server-dialog/server-dialog';
+import { InviteDialog } from '../invite-dialog/invite-dialog';
 import { ChannelList } from '../channel-list/channel-list';
 import { MessageInput } from '../message-input/message-input';
 import { MemberList } from '../member-list/member-list';
@@ -34,7 +35,16 @@ interface Failed {
 
 @Component({
   selector: 'chat-page',
-  imports: [ServerBar, ServerDialog, ChannelList, MessageInput, MemberList, ChatHeader, MessageList],
+  imports: [
+    ServerBar,
+    ServerDialog,
+    InviteDialog,
+    ChannelList,
+    MessageInput,
+    MemberList,
+    ChatHeader,
+    MessageList,
+  ],
   templateUrl: './chat-page.html',
   styleUrl: './chat-page.css',
 })
@@ -45,6 +55,7 @@ export class ChatPage {
   private readonly destroyRef = inject(DestroyRef);
 
   private readonly serverDialog = viewChild.required(ServerDialog);
+  private readonly inviteDialog = viewChild.required(InviteDialog);
 
   protected readonly state = signal<LoadState>('loading');
   protected readonly errorMessage = signal('');
@@ -192,6 +203,13 @@ export class ChatPage {
 
   protected onAddRequested(): void {
     this.serverDialog().open();
+  }
+
+  protected onInviteRequested(): void {
+    const server = this.activeServer();
+    if (server) {
+      this.inviteDialog().open(server);
+    }
   }
 
   protected onServerAdded(server: Server): void {

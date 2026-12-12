@@ -1,6 +1,6 @@
 import { Injectable } from '@angular/core';
 import { Observable, defer, map, timer } from 'rxjs';
-import { Channel, Member, Message, MessagePage, Role, Server, User } from '../models/chat.models';
+import { Channel, InviteCode, Member, Message, MessagePage, Role, Server, User } from '../models/chat.models';
 import { ApiError } from './api-error';
 import { ChatDataService } from './chat-data.service';
 import { CHANNELS, CURRENT_USER, JOINABLE_SERVERS, MEMBERSHIPS, MESSAGES, ONLINE_USER_IDS, SERVERS, USERS } from './mock-data';
@@ -15,6 +15,8 @@ const MAX_MESSAGE_LENGTH = 2000;
 
 @Injectable()
 export class MockChatDataService extends ChatDataService {
+  private readonly inviteCodes = new Map<string, string>();
+
   getCurrentUser(): Observable<User> {
     return this.respond(() => CURRENT_USER);
   }
@@ -117,6 +119,37 @@ export class MockChatDataService extends ChatDataService {
       ONLINE_USER_IDS[joinable.server.id] = [...joinable.onlineUserIds];
       return joinable.server;
     });
+  }
+
+  getServerInvite(serverId: string): Observable<InviteCode> {
+    return this.respond(() => {
+      this.requireServer(serverId);
+      let code = this.inviteCodes.get(serverId);
+      if (!code) {
+        code = this.randomInviteCode();
+        this.inviteCodes.set(serverId, code);
+      }
+      return { code };
+    });
+  }
+
+  regenerateServerInvite(serverId: string): Observable<InviteCode> {
+    return this.respond(() => {
+      const server = SERVERS.find((s) => s.id === serverId);
+      if (!server) {
+        throw new ApiError(404, `Serveur introuvable : ${serverId}`);
+      }
+      if (server.myRole !== 'ADMIN') {
+        throw new ApiError(403, 'Seul un administrateur peut régénérer le code.');
+      }
+      const code = this.randomInviteCode();
+      this.inviteCodes.set(serverId, code);
+      return { code };
+    });
+  }
+
+  private randomInviteCode(): string {
+    return crypto.randomUUID().replace(/-/g, '').slice(0, 10).toUpperCase();
   }
 
   sendMessage(channelId: string, content: string): Observable<Message> {

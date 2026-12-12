@@ -15,21 +15,6 @@
   border-bottom: 1px solid var(--color-border);
 }
 
-.server {
-  flex: 0 100 auto;
-  min-width: 0;
-  overflow: hidden;
-  color: var(--color-text-muted);
-  font-size: var(--font-size-m);
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
-.separator {
-  flex: none;
-  color: var(--color-text-muted);
-}
-
 .channel {
   flex: 0 1 auto;
   min-width: 0;

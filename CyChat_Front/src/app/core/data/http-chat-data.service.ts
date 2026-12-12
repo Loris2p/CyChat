@@ -2,7 +2,7 @@ import { HttpClient, HttpErrorResponse, HttpParams } from '@angular/common/http'
 import { Injectable, inject } from '@angular/core';
 import { Observable, catchError, forkJoin, map, of, throwError } from 'rxjs';
 import { environment } from '../../../environments/environment';
-import { Channel, Member, Message, MessagePage, Role, Server, User } from '../models/chat.models';
+import { Channel, InviteCode, Member, Message, MessagePage, Role, Server, User } from '../models/chat.models';
 import { ApiError } from './api-error';
 import { ChatDataService } from './chat-data.service';
 
@@ -97,6 +97,21 @@ export class HttpChatDataService extends ChatDataService {
 
   joinServer(inviteCode: string): Observable<Server> {
     return this.handle(this.http.post<Server>(`${this.baseUrl}/servers/join`, { inviteCode }));
+  }
+
+  getServerInvite(serverId: string): Observable<InviteCode> {
+    return this.handle(
+      this.http.get<InviteCode>(`${this.baseUrl}/servers/${encodeURIComponent(serverId)}/invite`),
+    );
+  }
+
+  regenerateServerInvite(serverId: string): Observable<InviteCode> {
+    return this.handle(
+      this.http.post<InviteCode>(
+        `${this.baseUrl}/servers/${encodeURIComponent(serverId)}/invite`,
+        {},
+      ),
+    );
   }
 
   sendMessage(channelId: string, content: string): Observable<Message> {

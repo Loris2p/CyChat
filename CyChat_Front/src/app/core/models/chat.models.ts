@@ -39,3 +39,6 @@ export interface MessagePage {
   items: Message[];
   nextCursor?: string | null;
 }
+export interface InviteCode {
+  code: string;
+}

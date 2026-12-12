@@ -188,4 +188,19 @@ describe('HttpChatDataService', () => {
     removeReq.flush(null);
     await removeP;
   });
+
+  it('fetches and regenerates server invite codes', async () => {
+    const getPromise = firstValueFrom(service.getServerInvite('srv-1'));
+    const getReq = httpMock.expectOne(`${base}/servers/srv-1/invite`);
+    expect(getReq.request.method).toBe('GET');
+    getReq.flush({ code: 'ABC1234567' });
+    await expect(getPromise).resolves.toEqual({ code: 'ABC1234567' });
+
+    const regenPromise = firstValueFrom(service.regenerateServerInvite('srv-1'));
+    const regenReq = httpMock.expectOne(`${base}/servers/srv-1/invite`);
+    expect(regenReq.request.method).toBe('POST');
+    expect(regenReq.request.body).toEqual({});
+    regenReq.flush({ code: 'XYZ9876543' });
+    await expect(regenPromise).resolves.toEqual({ code: 'XYZ9876543' });
+  });
 });
