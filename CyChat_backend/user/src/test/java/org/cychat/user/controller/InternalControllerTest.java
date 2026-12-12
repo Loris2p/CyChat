@@ -53,6 +53,7 @@ class InternalControllerTest {
 
         assertThat(response.allowed()).isTrue();
         assertThat(response.role()).isEqualTo(Role.ADMIN);
+        assertThat(response.serverId()).isEqualTo(server.getId());
     }
 
     @Test
@@ -78,6 +79,7 @@ class InternalControllerTest {
 
         assertThat(response.allowed()).isFalse();
         assertThat(response.role()).isNull();
+        assertThat(response.serverId()).isNull();
     }
 
     @Test

@@ -1,8 +1,12 @@
 package org.cychat.sse.service;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.mockito.ArgumentMatchers.anyString;
+import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
@@ -11,10 +15,12 @@ import java.util.List;
 import java.util.Set;
 import java.util.UUID;
 import org.junit.jupiter.api.Test;
+import org.mockito.ArgumentCaptor;
 import org.springframework.data.redis.core.ReactiveStringRedisTemplate;
 import org.springframework.data.redis.core.ReactiveValueOperations;
 import reactor.core.publisher.Flux;
 import reactor.core.publisher.Mono;
+import tools.jackson.databind.ObjectMapper;
 
 class PresenceServiceTest {
 
@@ -27,10 +33,13 @@ class PresenceServiceTest {
     private static final String CONNECTION_COUNT_KEY = "cychat:presence:connections:" + USER_ID;
     private static final Duration PRESENCE_TTL = Duration.ofSeconds(60);
 
+    private static final String EVENTS_CHANNEL = "cychat:events";
+
     private final ReactiveStringRedisTemplate redisTemplate = mock(ReactiveStringRedisTemplate.class);
     private final ReactiveValueOperations<String, String> valueOperations = mock(ReactiveValueOperations.class);
     private final UserCommunityClient userCommunityClient = mock(UserCommunityClient.class);
-    private final PresenceService presenceService = new PresenceService(redisTemplate, userCommunityClient);
+    private final PresenceService presenceService =
+            new PresenceService(redisTemplate, userCommunityClient, new ObjectMapper(), EVENTS_CHANNEL);
 
     @Test
     void deletesPresenceOnlyWhenTheLastConnectionCloses() {
@@ -59,5 +68,31 @@ class PresenceServiceTest {
         when(userCommunityClient.findServerIds(OTHER_USER_ID)).thenReturn(Mono.just(Set.of(OTHER_SERVER_ID)));
 
         assertEquals(List.of(USER_ID), presenceService.findOnlineUsersForServer(SERVER_ID).block());
+    }
+
+    @Test
+    void publishesPresenceUpdatedOnFirstConnectionAndLastDisconnection() {
+        when(redisTemplate.opsForValue()).thenReturn(valueOperations);
+        when(valueOperations.increment(CONNECTION_COUNT_KEY)).thenReturn(Mono.just(1L), Mono.just(2L));
+        when(valueOperations.decrement(CONNECTION_COUNT_KEY)).thenReturn(Mono.just(1L), Mono.just(0L));
+        when(valueOperations.set(ONLINE_USER_KEY, "1", PRESENCE_TTL)).thenReturn(Mono.just(true));
+        when(redisTemplate.expire(CONNECTION_COUNT_KEY, PRESENCE_TTL)).thenReturn(Mono.just(true));
+        when(redisTemplate.delete(CONNECTION_COUNT_KEY, ONLINE_USER_KEY)).thenReturn(Mono.just(2L));
+        when(userCommunityClient.findServerIds(USER_ID)).thenReturn(Mono.just(Set.of(SERVER_ID)));
+        when(redisTemplate.convertAndSend(eq(EVENTS_CHANNEL), anyString())).thenReturn(Mono.just(1L));
+
+        presenceService.openConnection(USER_ID).block();
+        presenceService.openConnection(USER_ID).block();
+        presenceService.closeConnection(USER_ID).block();
+        presenceService.closeConnection(USER_ID).block();
+
+        ArgumentCaptor<String> payloadCaptor = ArgumentCaptor.forClass(String.class);
+        verify(redisTemplate, times(2)).convertAndSend(eq(EVENTS_CHANNEL), payloadCaptor.capture());
+
+        List<String> payloads = payloadCaptor.getAllValues();
+        assertTrue(payloads.get(0).contains("\"event\":\"presence.updated\""));
+        assertTrue(payloads.get(0).contains("\"online\":true"));
+        assertTrue(payloads.get(1).contains("\"event\":\"presence.updated\""));
+        assertTrue(payloads.get(1).contains("\"online\":false"));
     }
 }

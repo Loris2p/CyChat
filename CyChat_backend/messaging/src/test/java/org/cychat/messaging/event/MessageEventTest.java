@@ -33,6 +33,16 @@ class MessageEventTest {
     }
 
     @Test
+    void updatedEventMatchesTheRealtimeContract() {
+        var message = new MessageResponse(messageId, channelId, UUID.randomUUID(), "Modifié", Instant.EPOCH);
+        var json = jsonMapper.valueToTree(MessageEvent.updated(serverId, message));
+
+        assertThat(json.get("event").asString()).isEqualTo("message.updated");
+        assertThat(json.get("serverId").asString()).isEqualTo(serverId.toString());
+        assertThat(json.get("data").get("content").asString()).isEqualTo("Modifié");
+    }
+
+    @Test
     void deletedEventContainsTheMessageAndChannelIds() {
         var json = jsonMapper.valueToTree(MessageEvent.deleted(serverId, channelId, messageId));
 

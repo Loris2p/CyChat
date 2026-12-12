@@ -37,7 +37,7 @@ public class InternalController {
         var channel = channelRepository.findById(channelId)
                 .orElseThrow(() -> new ResourceNotFoundException("Channel not found: " + channelId));
         return memberRepository.findByIdServerIdAndIdUserId(channel.getServer().getId(), userId)
-                .map(member -> ChannelAccessResponse.granted(member.getRole()))
+                .map(member -> ChannelAccessResponse.granted(member.getRole(), channel.getServer().getId()))
                 .orElseGet(ChannelAccessResponse::denied);
     }
 

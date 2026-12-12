@@ -39,9 +39,27 @@ class StreamControllerTest {
         when(eventSubscriber.subscribeEvents(anySet(), eq(REQUESTED_USER_ID)))
                 .thenReturn(Flux.<ServerSentEvent<String>>never());
 
-        Disposable stream = streamController.openEventStream(null, REQUESTED_USER_ID).subscribe();
+        Disposable stream = streamController.openEventStream(null, REQUESTED_USER_ID, null).subscribe();
         stream.dispose();
 
+        verify(presenceService).openConnection(REQUESTED_USER_ID);
+        verify(presenceService).closeConnection(REQUESTED_USER_ID);
+    }
+
+    @Test
+    void resolvesUserIdFromBearerTokenWhenAuthorizationHeaderIsProvided() {
+        String bearerToken = "Bearer test-jwt-token";
+        when(userCommunityClient.findCurrentUserId(bearerToken)).thenReturn(Mono.just(REQUESTED_USER_ID));
+        when(presenceService.openConnection(REQUESTED_USER_ID)).thenReturn(Mono.just(1L));
+        when(presenceService.closeConnection(REQUESTED_USER_ID)).thenReturn(Mono.just(1L));
+        when(userCommunityClient.findServerIds(REQUESTED_USER_ID)).thenReturn(Mono.just(Set.of()));
+        when(eventSubscriber.subscribeEvents(anySet(), eq(REQUESTED_USER_ID)))
+                .thenReturn(Flux.<ServerSentEvent<String>>never());
+
+        Disposable stream = streamController.openEventStream(null, null, bearerToken).subscribe();
+        stream.dispose();
+
+        verify(userCommunityClient).findCurrentUserId(bearerToken);
         verify(presenceService).openConnection(REQUESTED_USER_ID);
         verify(presenceService).closeConnection(REQUESTED_USER_ID);
     }
@@ -54,7 +72,7 @@ class StreamControllerTest {
         when(eventSubscriber.subscribeEvents(anySet(), eq(LOCAL_DEFAULT_USER_ID)))
                 .thenReturn(Flux.<ServerSentEvent<String>>never());
 
-        Disposable stream = streamController.openEventStream(null, null).subscribe();
+        Disposable stream = streamController.openEventStream(null, null, null).subscribe();
         stream.dispose();
 
         verify(presenceService).openConnection(LOCAL_DEFAULT_USER_ID);
@@ -71,8 +89,8 @@ class StreamControllerTest {
         when(eventSubscriber.subscribeEvents(anySet(), eq(REQUESTED_USER_ID)))
                 .thenReturn(Flux.<ServerSentEvent<String>>never());
 
-        Disposable firstStream = streamController.openEventStream(null, REQUESTED_USER_ID).subscribe();
-        Disposable secondStream = streamController.openEventStream(null, REQUESTED_USER_ID).subscribe();
+        Disposable firstStream = streamController.openEventStream(null, REQUESTED_USER_ID, null).subscribe();
+        Disposable secondStream = streamController.openEventStream(null, REQUESTED_USER_ID, null).subscribe();
 
         firstStream.dispose();
         verify(presenceService, times(1)).closeConnection(REQUESTED_USER_ID);
