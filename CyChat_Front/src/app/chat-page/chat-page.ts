@@ -502,7 +502,50 @@ export class ChatPage {
         });
         break;
       }
+      case 'member.joined':
+      case 'member.left':
+        this.onMembershipEvent(event.data.userId);
+        break;
     }
+  }
+
+  private onMembershipEvent(userId: string): void {
+    if (userId === this.currentUser()?.id) this.refreshServers();
+    this.refreshMembers();
+  }
+
+  private refreshMembers(): void {
+    const serverId = this.activeServerId();
+    if (serverId === null) return;
+    forkJoin({
+      members: this.data.getMembers(serverId),
+      online: this.data.getOnlineUserIds(serverId).pipe(catchError(() => of([] as string[]))),
+    })
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe({
+        next: ({ members, online }) => {
+          if (this.activeServerId() !== serverId) return;
+          this.members.set(members);
+          this.onlineUserIds.set(online);
+        },
+        error: () => {},
+      });
+  }
+
+  private refreshServers(): void {
+    this.data
+      .getMyServers()
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe({
+        next: (servers) => {
+          this.servers.set(servers);
+          const active = this.activeServerId();
+          if (active !== null && !servers.some((s) => s.id === active)) {
+            this.activeServerId.set(servers[0]?.id ?? null);
+          }
+        },
+        error: () => {},
+      });
   }
 
   private ensureAuthorLoaded(authorId: string): void {
