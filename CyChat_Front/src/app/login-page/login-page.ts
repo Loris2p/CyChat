@@ -1,5 +1,5 @@
 import { Component, inject, signal } from '@angular/core';
-import { Router, RouterLink } from '@angular/router';
+import { Router, RouterLink, ActivatedRoute } from '@angular/router';
 import { AuthService } from '../core/auth/auth.service';
 import { ThemeSwitcher } from '../theme-switcher/theme-switcher';
 
@@ -12,6 +12,7 @@ import { ThemeSwitcher } from '../theme-switcher/theme-switcher';
 export class LoginPage {
   private readonly auth = inject(AuthService);
   private readonly router = inject(Router);
+  private readonly route = inject(ActivatedRoute);
 
   protected readonly loading = signal(false);
   protected readonly errorMessage = signal('');
@@ -24,12 +25,17 @@ export class LoginPage {
 
     try {
       await this.auth.loginWithGoogle();
-      await this.router.navigateByUrl('/chat');
+      await this.router.navigateByUrl(this.returnUrl());
     } catch (err: unknown) {
       this.errorMessage.set(this.formatError(err));
     } finally {
       this.loading.set(false);
     }
+  }
+
+  private returnUrl(): string {
+    const url = this.route.snapshot.queryParamMap.get('returnUrl');
+    return url && url.startsWith('/') && !url.startsWith('//') ? url : '/chat';
   }
 
   private formatError(err: unknown): string {

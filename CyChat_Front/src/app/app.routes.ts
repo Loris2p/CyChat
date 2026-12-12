@@ -1,5 +1,6 @@
-import { Routes } from '@angular/router';
+import { Routes, Router } from '@angular/router';
 import { authGuard, guestGuard } from './core/auth/auth.guards';
+import { inject } from '@angular/core';
 
 export const routes: Routes = [
   {
@@ -17,6 +18,11 @@ export const routes: Routes = [
     path: 'chat',
     canActivate: [authGuard],
     loadComponent: () => import('./chat-page/chat-page').then((m) => m.ChatPage),
+  },
+  {
+    path: 'invite/:code',
+    redirectTo: ({ params }) =>
+      inject(Router).createUrlTree(['/chat'], { queryParams: { invite: params['code'] } }),
   },
   {
     path: '**',

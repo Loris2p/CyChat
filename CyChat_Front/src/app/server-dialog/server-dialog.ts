@@ -37,13 +37,15 @@ export class ServerDialog {
   protected readonly createError = signal('');
   protected readonly joinError = signal('');
 
-  open(): void {
+  open(inviteCode?: string): void {
     this.createForm.reset();
     this.joinForm.reset();
+    if (inviteCode) this.joinForm.controls.code.setValue(inviteCode);
     this.createError.set('');
     this.joinError.set('');
     this.pending.set(false);
     this.dialog().nativeElement.showModal();
+    if (inviteCode) document.getElementById('invite-code')?.focus();
   }
 
   protected close(): void {
