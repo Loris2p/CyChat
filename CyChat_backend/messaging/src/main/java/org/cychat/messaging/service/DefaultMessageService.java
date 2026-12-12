@@ -5,6 +5,8 @@ import org.cychat.messaging.client.UserServiceClient.ChannelAccess;
 import org.cychat.messaging.client.UserServiceClient.Role;
 import org.cychat.messaging.dto.MessagePage;
 import org.cychat.messaging.dto.MessageResponse;
+import org.cychat.messaging.event.MessageEvent;
+import org.cychat.messaging.event.MessageEventPublisher;
 import org.cychat.messaging.model.Message;
 import org.cychat.messaging.repository.MessageRepository;
 import org.springframework.dao.OptimisticLockingFailureException;
@@ -26,10 +28,15 @@ public class DefaultMessageService implements MessageService {
 
     private final MessageRepository messageRepository;
     private final UserServiceClient userServiceClient;
+    private final MessageEventPublisher eventPublisher;
 
-    public DefaultMessageService(MessageRepository messageRepository, UserServiceClient userServiceClient) {
+    public DefaultMessageService(
+            MessageRepository messageRepository,
+            UserServiceClient userServiceClient,
+            MessageEventPublisher eventPublisher) {
         this.messageRepository = messageRepository;
         this.userServiceClient = userServiceClient;
+        this.eventPublisher = eventPublisher;
     }
 
     @Override
@@ -71,19 +78,24 @@ public class DefaultMessageService implements MessageService {
     @Override
     public MessageResponse sendMessage(Jwt caller, UUID channelId, String content, String idempotencyKey) {
         UUID authorId = userServiceClient.getCurrentUserId(caller.getTokenValue());
-        requireChannelAccess(channelId, authorId);
+        ChannelAccess access = requireChannelAccess(channelId, authorId);
 
+        MessageResponse response;
         if (idempotencyKey == null) {
             Message saved = messageRepository.saveAndFlush(new Message(channelId, authorId, content));
-            return MessageResponse.from(saved);
+            response = MessageResponse.from(saved);
+        } else {
+            Message saved = messageRepository.storeWithIdempotencyKey(channelId, authorId, content, idempotencyKey)
+                    .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Message was deleted"));
+            if (!saved.matchesOriginalContent(content)) {
+                throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Idempotency-Key was already used with different content");
+            }
+            response = MessageResponse.from(saved);
         }
-
-        Message saved = messageRepository.storeWithIdempotencyKey(channelId, authorId, content, idempotencyKey)
-                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Message was deleted"));
-        if (!saved.matchesOriginalContent(content)) {
-            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Idempotency-Key was already used with different content");
+        if (access.serverId() != null) {
+            eventPublisher.publish(MessageEvent.created(access.serverId(), response));
         }
-        return MessageResponse.from(saved);
+        return response;
     }
 
     @Override
@@ -94,7 +106,7 @@ public class DefaultMessageService implements MessageService {
         if (!message.getAuthorId().equals(userId)) {
             throw new ResponseStatusException(HttpStatus.FORBIDDEN, "Only the author may edit a message");
         }
-        requireChannelAccess(message.getChannelId(), userId);
+        ChannelAccess access = requireChannelAccess(message.getChannelId(), userId);
 
         message.replaceContent(content);
         try {
@@ -102,21 +114,26 @@ public class DefaultMessageService implements MessageService {
         } catch (OptimisticLockingFailureException ex) {
             throw new ResponseStatusException(HttpStatus.NOT_FOUND, "Message not found", ex);
         }
-        return MessageResponse.from(message);
+        MessageResponse response = MessageResponse.from(message);
+        if (access.serverId() != null) {
+            eventPublisher.publish(MessageEvent.updated(access.serverId(), response));
+        }
+        return response;
     }
 
     @Override
     public void deleteMessage(Jwt caller, UUID messageId) {
         UUID userId = userServiceClient.getCurrentUserId(caller.getTokenValue());
         Message message = findMessage(messageId);
+        ChannelAccess access = requireChannelAccess(message.getChannelId(), userId);
 
-        if (!message.getAuthorId().equals(userId)) {
-            ChannelAccess access = requireChannelAccess(message.getChannelId(), userId);
-            if (access.role() != Role.ADMIN) {
-                throw new ResponseStatusException(HttpStatus.FORBIDDEN, "Only the author or a server admin may delete a message");
-            }
+        if (!message.getAuthorId().equals(userId) && access.role() != Role.ADMIN) {
+            throw new ResponseStatusException(HttpStatus.FORBIDDEN, "Only the author or a server admin may delete a message");
         }
         messageRepository.deleteById(messageId);
+        if (access.serverId() != null) {
+            eventPublisher.publish(MessageEvent.deleted(access.serverId(), message.getChannelId(), messageId));
+        }
     }
 
     private Message findMessage(UUID messageId) {

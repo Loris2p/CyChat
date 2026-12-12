@@ -79,7 +79,10 @@ public class UserServiceClient {
     }
 
     @JsonIgnoreProperties(ignoreUnknown = true)
-    public record ChannelAccess(Boolean allowed, Role role) {
+    public record ChannelAccess(Boolean allowed, Role role, UUID serverId) {
+        public ChannelAccess(Boolean allowed, Role role) {
+            this(allowed, role, null);
+        }
     }
 
     public enum Role {

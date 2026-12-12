@@ -4,6 +4,8 @@ import org.cychat.messaging.client.UserServiceClient;
 import org.cychat.messaging.client.UserServiceClient.ChannelAccess;
 import org.cychat.messaging.client.UserServiceClient.Role;
 import org.cychat.messaging.dto.MessageResponse;
+import org.cychat.messaging.event.MessageEvent;
+import org.cychat.messaging.event.MessageEventPublisher;
 import org.cychat.messaging.model.Message;
 import org.cychat.messaging.repository.MessageRepository;
 import org.junit.jupiter.api.BeforeEach;
@@ -38,6 +40,9 @@ class DefaultMessageServiceTest {
 
     @Mock
     private UserServiceClient users;
+
+    @Mock
+    private MessageEventPublisher eventPublisher;
 
     @InjectMocks
     private DefaultMessageService service;
@@ -204,7 +209,8 @@ class DefaultMessageServiceTest {
     }
 
     private void grantAccess(Role role) {
-        when(users.checkChannelAccess(channelId, callerId)).thenReturn(new ChannelAccess(true, role));
+        when(users.checkChannelAccess(channelId, callerId))
+                .thenReturn(new ChannelAccess(true, role, UUID.randomUUID()));
     }
 
     private Message storedMessage(UUID id, UUID authorId, String content) {
