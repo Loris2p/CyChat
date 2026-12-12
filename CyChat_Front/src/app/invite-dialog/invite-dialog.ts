@@ -5,6 +5,7 @@ import {
   inject,
   signal,
   viewChild,
+  computed,
 } from '@angular/core';
 import { Subscription } from 'rxjs';
 import { ChatDataService } from '../core/data/chat-data.service';
@@ -62,8 +63,8 @@ export class InviteDialog {
     }
   }
 
-  protected copyCode(): void {
-    const value = this.code();
+  protected copyLink(): void {
+    const value = this.link();
     if (!value) {
       return;
     }
@@ -74,7 +75,7 @@ export class InviteDialog {
         this.copiedTimer = setTimeout(() => this.copied.set(false), 2000);
       },
       () => {
-        this.error.set('Impossible de copier le code dans le presse-papiers.');
+        this.error.set('Impossible de copier le lien dans le presse-papiers.');
       },
     );
   }
@@ -108,4 +109,8 @@ export class InviteDialog {
       this.copiedTimer = undefined;
     }
   }
+
+  protected readonly link = computed(() =>
+    this.code() ? `${window.location.origin}/invite/${encodeURIComponent(this.code())}` : '',
+  );
 }

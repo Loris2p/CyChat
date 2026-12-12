@@ -13,6 +13,7 @@ import { MessageInput } from '../message-input/message-input';
 import { MemberList } from '../member-list/member-list';
 import { ChatHeader } from '../chat-header/chat-header';
 import { MessageList } from '../message-list/message-list';
+import { ActivatedRoute, Router } from '@angular/router';
 
 type LoadState = 'loading' | 'ready' | 'error';
 
@@ -50,6 +51,9 @@ interface Failed {
   host: { '(keydown.escape)': 'closeDrawers(true)' },
 })
 export class ChatPage {
+  private readonly route = inject(ActivatedRoute);
+  private readonly router = inject(Router);
+
   private readonly data = inject(ChatDataService);
   private readonly toast = inject(ToastService);
   private readonly sse = inject(SseService);
@@ -192,6 +196,16 @@ export class ChatPage {
     this.sse.events$
       .pipe(takeUntilDestroyed(this.destroyRef))
       .subscribe((event) => this.handleSseEvent(event));
+    afterNextRender(() => {
+      const code = this.route.snapshot.queryParamMap.get('invite');
+      if (!code) return;
+      void this.router.navigate([], {
+        queryParams: { invite: null },
+        queryParamsHandling: 'merge',
+        replaceUrl: true,
+      });
+      this.serverDialog().open(code);
+    });
   }
 
   protected onServerSelected(serverId: string): void {

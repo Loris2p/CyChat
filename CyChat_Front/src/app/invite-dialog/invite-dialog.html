@@ -6,23 +6,18 @@
     </button>
   </header>
 
-  <p class="hint">Partage ce code pour inviter quelqu'un à rejoindre le serveur.</p>
+  <p class="hint">Partage ce lien pour inviter quelqu'un à rejoindre le serveur.</p>
 
   <div class="code-row">
-    <label class="sr-only" for="server-invite-code">Code d'invitation</label>
+    <label class="sr-only" for="server-invite-link">Lien d'invitation</label>
     <input
-      id="server-invite-code"
+      id="server-invite-link"
       type="text"
       readonly
-      [value]="loading() && !code() ? 'Chargement…' : code()"
+      [value]="loading() && !link() ? 'Chargement…' : link()"
       aria-describedby="invite-dialog-error"
     />
-    <button
-      type="button"
-      class="primary"
-      [disabled]="loading() || !code()"
-      (click)="copyCode()"
-    >
+    <button type="button" class="primary" [disabled]="loading() || !link()" (click)="copyLink()">
       @if (copied()) {
         Copié !
       } @else {
@@ -30,6 +25,10 @@
       }
     </button>
   </div>
+
+  @if (code()) {
+    <p class="hint code-hint">Ou donne-lui directement le code : <strong>{{ code() }}</strong></p>
+  }
 
   <p id="invite-dialog-error" class="error" role="alert">{{ error() }}</p>
 
