@@ -1,5 +1,5 @@
 import { Observable } from 'rxjs';
-import { Channel, Member, Message, MessagePage, Server, User } from '../models/chat.models';
+import { Channel, Member, Message, MessagePage, Role, Server, User } from '../models/chat.models';
 
 export abstract class ChatDataService {
   //GET /users/me
@@ -52,4 +52,10 @@ export abstract class ChatDataService {
 
   //PATCH /users/me
   abstract updateProfile(payload: { pseudo?: string; avatarUrl?: string | null }): Observable<User>;
+
+  //PATCH /servers/{serverId}/members/{userId}
+  abstract updateMemberRole(serverId: string, userId: string, role: Role): Observable<Member>;
+
+  //DELETE /servers/{serverId}/members/{userId}
+  abstract removeMember(serverId: string, userId: string): Observable<void>;
 }

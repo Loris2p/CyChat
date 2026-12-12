@@ -22,6 +22,40 @@
               }
             </span>
             <span class="visually-hidden">{{ item.online ? 'en ligne' : 'hors ligne' }}</span>
+            @if (item.canManage) {
+              <span class="actions">
+                @if (item.member.role === 'MEMBER') {
+                  <button
+                    type="button"
+                    class="action-btn"
+                    [attr.aria-label]="'Promouvoir ' + item.member.user.pseudo + ' administrateur'"
+                    title="Promouvoir administrateur"
+                    (click)="roleChangeRequested.emit({ userId: item.member.user.id, role: 'ADMIN' })"
+                  >
+                    <ng-icon name="heroShieldCheck" size="15" aria-hidden="true" />
+                  </button>
+                } @else {
+                  <button
+                    type="button"
+                    class="action-btn"
+                    [attr.aria-label]="'Rétrograder ' + item.member.user.pseudo + ' en membre'"
+                    title="Rétrograder en membre"
+                    (click)="roleChangeRequested.emit({ userId: item.member.user.id, role: 'MEMBER' })"
+                  >
+                    <ng-icon name="heroShieldExclamation" size="15" aria-hidden="true" />
+                  </button>
+                }
+                <button
+                  type="button"
+                  class="action-btn danger"
+                  [attr.aria-label]="'Exclure ' + item.member.user.pseudo"
+                  title="Exclure du serveur"
+                  (click)="removeRequested.emit(item.member.user.id)"
+                >
+                  <ng-icon name="heroUserMinus" size="14" aria-hidden="true" />
+                </button>
+              </span>
+            }
           </li>
         }
       </ul>

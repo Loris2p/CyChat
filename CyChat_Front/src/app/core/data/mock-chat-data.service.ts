@@ -1,6 +1,6 @@
 import { Injectable } from '@angular/core';
 import { Observable, defer, map, timer } from 'rxjs';
-import { Channel, Member, Message, MessagePage, Server, User } from '../models/chat.models';
+import { Channel, Member, Message, MessagePage, Role, Server, User } from '../models/chat.models';
 import { ApiError } from './api-error';
 import { ChatDataService } from './chat-data.service';
 import { CHANNELS, CURRENT_USER, JOINABLE_SERVERS, MEMBERSHIPS, MESSAGES, ONLINE_USER_IDS, SERVERS, USERS } from './mock-data';
@@ -240,6 +240,45 @@ export class MockChatDataService extends ChatDataService {
         CURRENT_USER.avatarUrl = payload.avatarUrl;
       }
       return CURRENT_USER;
+    });
+  }
+
+  updateMemberRole(serverId: string, userId: string, role: Role): Observable<Member> {
+    return this.respond(() => {
+      this.requireServer(serverId);
+      const memberships = MEMBERSHIPS[serverId] ?? [];
+      const target = memberships.find((m) => m.userId === userId);
+      const user = USERS.find((u) => u.id === userId);
+      if (!target || !user) {
+        throw new ApiError(404, 'Membre introuvable.');
+      }
+      if (
+        target.role === 'ADMIN' &&
+        role !== 'ADMIN' &&
+        memberships.filter((m) => m.role === 'ADMIN').length <= 1
+      ) {
+        throw new ApiError(409, 'Impossible de rétrograder le dernier administrateur.');
+      }
+      target.role = role;
+      return { user, role: target.role, joinedAt: target.joinedAt };
+    });
+  }
+
+  removeMember(serverId: string, userId: string): Observable<void> {
+    return this.respond(() => {
+      this.requireServer(serverId);
+      const memberships = MEMBERSHIPS[serverId] ?? [];
+      const index = memberships.findIndex((m) => m.userId === userId);
+      if (index === -1) {
+        throw new ApiError(404, 'Membre introuvable.');
+      }
+      if (
+        memberships[index].role === 'ADMIN' &&
+        memberships.filter((m) => m.role === 'ADMIN').length <= 1
+      ) {
+        throw new ApiError(409, "Impossible d'exclure le dernier administrateur.");
+      }
+      memberships.splice(index, 1);
     });
   }
 

@@ -2,7 +2,7 @@ import { HttpClient, HttpErrorResponse, HttpParams } from '@angular/common/http'
 import { Injectable, inject } from '@angular/core';
 import { Observable, catchError, forkJoin, map, of, throwError } from 'rxjs';
 import { environment } from '../../../environments/environment';
-import { Channel, Member, Message, MessagePage, Server, User } from '../models/chat.models';
+import { Channel, Member, Message, MessagePage, Role, Server, User } from '../models/chat.models';
 import { ApiError } from './api-error';
 import { ChatDataService } from './chat-data.service';
 
@@ -158,6 +158,23 @@ export class HttpChatDataService extends ChatDataService {
 
   updateProfile(payload: { pseudo?: string; avatarUrl?: string | null }): Observable<User> {
     return this.handle(this.http.patch<User>(`${this.baseUrl}/users/me`, payload));
+  }
+
+  updateMemberRole(serverId: string, userId: string, role: Role): Observable<Member> {
+    return this.handle(
+      this.http.patch<Member>(
+        `${this.baseUrl}/servers/${encodeURIComponent(serverId)}/members/${encodeURIComponent(userId)}`,
+        { role },
+      ),
+    );
+  }
+
+  removeMember(serverId: string, userId: string): Observable<void> {
+    return this.handle(
+      this.http.delete<void>(
+        `${this.baseUrl}/servers/${encodeURIComponent(serverId)}/members/${encodeURIComponent(userId)}`,
+      ),
+    );
   }
 
   private handle<T>(source$: Observable<T>): Observable<T> {

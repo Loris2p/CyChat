@@ -90,6 +90,47 @@ ul {
   color: var(--color-text-muted);
 }
 
+.actions {
+  display: flex;
+  flex: none;
+  gap: 2px;
+  margin-left: auto;
+  opacity: 0;
+  pointer-events: none;
+}
+
+.member:hover .actions,
+.member:focus-within .actions {
+  opacity: 1;
+  pointer-events: auto;
+}
+
+.action-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 3px;
+  border: 0;
+  border-radius: var(--radius-s);
+  background: transparent;
+  color: var(--color-text-muted);
+  cursor: pointer;
+}
+
+.action-btn:hover {
+  background: var(--color-surface-raised);
+  color: var(--color-text);
+}
+
+.action-btn.danger:hover {
+  color: var(--color-danger);
+}
+
+.action-btn:focus-visible {
+  outline: 2px solid var(--color-focus-ring);
+  outline-offset: 1px;
+}
+
 .visually-hidden {
   position: absolute;
   width: 1px;

@@ -1,4 +1,6 @@
-import { Component, computed, input } from '@angular/core';
+import { Component, computed, input, output } from '@angular/core';
+import { NgIcon, provideIcons } from '@ng-icons/core';
+import { heroShieldCheck, heroShieldExclamation, heroUserMinus } from '@ng-icons/heroicons/outline';
 import { Member, Role } from '../core/models/chat.models';
 import { Avatar } from '../avatar/avatar';
 
@@ -6,6 +8,7 @@ interface MemberView {
   member: Member;
   online: boolean;
   isMe: boolean;
+  canManage: boolean;
 }
 
 interface MemberGroup {
@@ -22,7 +25,8 @@ const GROUPS: { role: Role; label: string }[] = [
 
 @Component({
   selector: 'member-list',
-  imports: [Avatar],
+  imports: [Avatar, NgIcon],
+  providers: [provideIcons({ heroShieldCheck, heroShieldExclamation, heroUserMinus })],
   templateUrl: './member-list.html',
   styleUrl: './member-list.css',
   host: {
@@ -36,10 +40,15 @@ export class MemberList {
   readonly currentUserId = input<string | null>(null);
   readonly loading = input(false);
   readonly failed = input(false);
+  readonly isAdmin = input(false);
+
+  readonly roleChangeRequested = output<{ userId: string; role: Role }>();
+  readonly removeRequested = output<string>();
 
   protected readonly groups = computed<MemberGroup[]>(() => {
     const online = new Set(this.onlineUserIds());
     const me = this.currentUserId();
+    const admin = this.isAdmin();
 
     return GROUPS.map(({ role, label }) => ({
       role,
@@ -50,6 +59,7 @@ export class MemberList {
           member,
           online: online.has(member.user.id),
           isMe: member.user.id === me,
+          canManage: admin && member.user.id !== me,
         }))
         .sort(
           (a, b) =>

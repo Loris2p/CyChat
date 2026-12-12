@@ -1,5 +1,11 @@
 import { Component, ElementRef, inject, input, output, signal, viewChild } from '@angular/core';
 import { Router } from '@angular/router';
+import { NgIcon, provideIcons } from '@ng-icons/core';
+import {
+  heroArrowRightOnRectangle,
+  heroChevronUp,
+  heroPencilSquare,
+} from '@ng-icons/heroicons/outline';
 import { AuthService } from '../core/auth/auth.service';
 import { ChatDataService } from '../core/data/chat-data.service';
 import { User } from '../core/models/chat.models';
@@ -8,7 +14,8 @@ import { ThemeSwitcher } from '../theme-switcher/theme-switcher';
 
 @Component({
   selector: 'user-menu',
-  imports: [Avatar, ThemeSwitcher],
+  imports: [Avatar, ThemeSwitcher, NgIcon],
+  providers: [provideIcons({ heroChevronUp, heroPencilSquare, heroArrowRightOnRectangle })],
   templateUrl: './user-menu.html',
   styleUrl: './user-menu.css',
   host: {
