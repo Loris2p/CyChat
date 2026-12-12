@@ -504,6 +504,7 @@ export class ChatPage {
       }
       case 'member.joined':
       case 'member.left':
+      case 'member.role_changed':
         this.onMembershipEvent(event.data.userId);
         break;
     }
@@ -606,7 +607,6 @@ export class ChatPage {
     this.navOpen.set(false);
   }
 
-  /** Ferme les tiroirs ; avec `restoreFocus`, le focus revient sur le bouton qui l'avait ouvert. */
   protected closeDrawers(restoreFocus = false): void {
     const nav = this.navOpen();
     const members = this.membersOpen();
