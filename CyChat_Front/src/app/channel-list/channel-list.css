@@ -7,7 +7,11 @@
 }
 
 header {
+  display: flex;
   flex: none;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2);
   padding: var(--space-3);
   border-bottom: 1px solid var(--color-border);
 }
@@ -20,20 +24,95 @@ h2 {
   white-space: nowrap;
 }
 
+.header-actions {
+  display: flex;
+  flex: none;
+  gap: var(--space-1);
+}
+
+.icon-btn {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  padding: var(--space-1);
+  border: none;
+  border-radius: var(--radius-m);
+  background: transparent;
+  color: var(--color-text-muted);
+  cursor: pointer;
+}
+
+.icon-btn.small {
+  padding: 2px;
+}
+
+.icon-btn:hover {
+  background: var(--color-surface-raised);
+  color: var(--color-text);
+}
+
+.icon-btn.danger:hover {
+  color: var(--color-danger);
+}
+
+.icon-btn:focus-visible {
+  outline: 2px solid var(--color-focus-ring);
+  outline-offset: 2px;
+}
+
 nav {
   flex: 1 1 auto;
-  min-height: 0; 
+  min-height: 0;
   overflow-y: auto;
   padding: var(--space-3) var(--space-2);
 }
 
+.nav-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: var(--space-2);
+  padding: 0 var(--space-1) 0 var(--space-2);
+}
+
 h3 {
-  margin: 0 0 var(--space-2) var(--space-2);
+  margin: 0;
   color: var(--color-text-muted);
   font-size: var(--font-size-s);
   font-weight: 600;
   letter-spacing: 0.05em;
   text-transform: uppercase;
+}
+
+.inline-form {
+  display: flex;
+  gap: var(--space-1);
+  margin-bottom: var(--space-2);
+}
+
+.inline-form input {
+  flex: 1;
+  min-width: 0;
+  padding: var(--space-1) var(--space-2);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-m);
+  background: var(--color-bg);
+  color: var(--color-text);
+  font: inherit;
+  font-size: var(--font-size-s);
+}
+
+.inline-ok {
+  padding: var(--space-1) var(--space-2);
+  border: 0;
+  border-radius: var(--radius-m);
+  background: var(--color-accent);
+  color: var(--color-on-accent);
+  font: inherit;
+  font-size: var(--font-size-s);
+  font-weight: 600;
+  cursor: pointer;
 }
 
 ul {
@@ -45,8 +124,16 @@ ul {
   list-style: none;
 }
 
+.channel-row {
+  position: relative;
+  display: flex;
+  align-items: center;
+}
+
 .channel {
   display: flex;
+  flex: 1;
+  min-width: 0;
   gap: var(--space-1);
   width: 100%;
   padding: var(--space-2);
@@ -57,6 +144,12 @@ ul {
   font: inherit;
   text-align: left;
   cursor: pointer;
+}
+
+.channel-name {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
 .channel:hover {

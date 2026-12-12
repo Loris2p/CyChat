@@ -143,6 +143,106 @@ export class MockChatDataService extends ChatDataService {
     });
   }
 
+  updateMessage(messageId: string, content: string): Observable<Message> {
+    return this.respond(() => {
+      const msg = MESSAGES.find((m) => m.id === messageId);
+      if (!msg) {
+        throw new ApiError(404, `Message introuvable : ${messageId}`);
+      }
+      if (msg.authorId !== CURRENT_USER.id) {
+        throw new ApiError(403, 'Vous ne pouvez modifier que vos propres messages.');
+      }
+      const trimmed = content.trim();
+      if (!trimmed || trimmed.length > MAX_MESSAGE_LENGTH) {
+        throw new ApiError(
+          400,
+          `Le message est obligatoire (${MAX_MESSAGE_LENGTH} caractères au maximum).`,
+        );
+      }
+      msg.content = trimmed;
+      return msg;
+    });
+  }
+
+  deleteMessage(messageId: string): Observable<void> {
+    return this.respond(() => {
+      const idx = MESSAGES.findIndex((m) => m.id === messageId);
+      if (idx === -1) {
+        throw new ApiError(404, `Message introuvable : ${messageId}`);
+      }
+      MESSAGES.splice(idx, 1);
+    });
+  }
+
+  createChannel(serverId: string, name: string): Observable<Channel> {
+    return this.respond(() => {
+      this.requireServer(serverId);
+      const trimmed = name.trim();
+      if (!trimmed || trimmed.length > MAX_SERVER_NAME) {
+        throw new ApiError(400, `Le nom est obligatoire (${MAX_SERVER_NAME} caractères au maximum).`);
+      }
+      const channel: Channel = {
+        id: crypto.randomUUID(),
+        serverId,
+        name: trimmed,
+        createdAt: new Date().toISOString(),
+      };
+      CHANNELS.push(channel);
+      return channel;
+    });
+  }
+
+  renameChannel(channelId: string, name: string): Observable<Channel> {
+    return this.respond(() => {
+      const channel = CHANNELS.find((c) => c.id === channelId);
+      if (!channel) {
+        throw new ApiError(404, `Salon introuvable : ${channelId}`);
+      }
+      const trimmed = name.trim();
+      if (!trimmed || trimmed.length > MAX_SERVER_NAME) {
+        throw new ApiError(400, `Le nom est obligatoire (${MAX_SERVER_NAME} caractères au maximum).`);
+      }
+      channel.name = trimmed;
+      return channel;
+    });
+  }
+
+  deleteChannel(channelId: string): Observable<void> {
+    return this.respond(() => {
+      const idx = CHANNELS.findIndex((c) => c.id === channelId);
+      if (idx === -1) {
+        throw new ApiError(404, `Salon introuvable : ${channelId}`);
+      }
+      CHANNELS.splice(idx, 1);
+    });
+  }
+
+  leaveServer(serverId: string): Observable<void> {
+    return this.respond(() => {
+      const idx = SERVERS.findIndex((s) => s.id === serverId);
+      if (idx === -1) {
+        throw new ApiError(404, `Serveur introuvable : ${serverId}`);
+      }
+      SERVERS.splice(idx, 1);
+    });
+  }
+
+  updateProfile(payload: { pseudo?: string; avatarUrl?: string | null }): Observable<User> {
+    return this.respond(() => {
+      if (payload.pseudo !== undefined) {
+        const trimmed = payload.pseudo.trim();
+        if (trimmed.length < 3 || trimmed.length > 32) {
+          throw new ApiError(400, 'Le pseudo doit contenir entre 3 et 32 caractères.');
+        }
+        CURRENT_USER.pseudo = trimmed;
+      }
+      if (payload.avatarUrl !== undefined) {
+        CURRENT_USER.avatarUrl = payload.avatarUrl;
+      }
+      return CURRENT_USER;
+    });
+  }
+
   private requireServer(serverId: string): void {
     if (!SERVERS.some((s) => s.id === serverId)) {
       throw new ApiError(404, `Serveur introuvable : ${serverId}`);

@@ -1,9 +1,51 @@
 <header>
   <h2>{{ serverName() }}</h2>
+  @if (serverName()) {
+    <div class="header-actions">
+      <button
+        type="button"
+        class="icon-btn danger"
+        aria-label="Quitter le serveur"
+        title="Quitter le serveur"
+        (click)="leaveServerRequested.emit()"
+      >
+        <ng-icon name="heroArrowRightOnRectangle" size="18" aria-hidden="true" />
+      </button>
+    </div>
+  }
 </header>
 
 <nav aria-label="Salons">
-  <h3 id="channels-title">Salons</h3>
+  <div class="nav-header">
+    <h3 id="channels-title">Salons</h3>
+    @if (isAdmin() && serverName()) {
+      <button
+        type="button"
+        class="icon-btn"
+        aria-label="Créer un salon"
+        title="Créer un salon"
+        (click)="openCreate()"
+      >
+        <ng-icon name="heroPlus" size="16" aria-hidden="true" />
+      </button>
+    }
+  </div>
+
+  @if (creating()) {
+    <form class="inline-form" (submit)="submitCreate($event)">
+      <input
+        type="text"
+        maxlength="50"
+        placeholder="nom-du-salon"
+        aria-label="Nom du nouveau salon"
+        [value]="newChannelName()"
+        (input)="onNewChannelInput($event)"
+        (keydown.escape)="creating.set(false)"
+      />
+      <button type="submit" class="inline-ok">OK</button>
+    </form>
+  }
+
   <ul aria-labelledby="channels-title">
     @for (channel of channels(); track channel.id) {
       <li>
@@ -15,7 +57,7 @@
           (click)="channelSelected.emit(channel.id)"
         >
           <span aria-hidden="true">#</span>
-          {{ channel.name }}
+          <span class="channel-name">{{ channel.name }}</span>
         </button>
       </li>
     } @empty {
@@ -31,5 +73,5 @@
 </nav>
 
 @if (currentUser(); as user) {
-  <user-menu [user]="user" />
+  <user-menu [user]="user" (profileUpdated)="profileUpdated.emit($event)" />
 }

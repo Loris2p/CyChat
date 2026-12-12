@@ -108,6 +108,58 @@ export class HttpChatDataService extends ChatDataService {
     );
   }
 
+  updateMessage(messageId: string, content: string): Observable<Message> {
+    return this.handle(
+      this.http.patch<Message>(
+        `${this.baseUrl}/messages/${encodeURIComponent(messageId)}`,
+        { content },
+      ),
+    );
+  }
+
+  deleteMessage(messageId: string): Observable<void> {
+    return this.handle(
+      this.http.delete<void>(`${this.baseUrl}/messages/${encodeURIComponent(messageId)}`),
+    );
+  }
+
+  createChannel(serverId: string, name: string): Observable<Channel> {
+    return this.handle(
+      this.http.post<Channel>(
+        `${this.baseUrl}/servers/${encodeURIComponent(serverId)}/channels`,
+        { name },
+      ),
+    );
+  }
+
+  renameChannel(channelId: string, name: string): Observable<Channel> {
+    return this.handle(
+      this.http.patch<Channel>(
+        `${this.baseUrl}/channels/${encodeURIComponent(channelId)}`,
+        { name },
+      ),
+    );
+  }
+
+  deleteChannel(channelId: string): Observable<void> {
+    return this.handle(
+      this.http.delete<void>(`${this.baseUrl}/channels/${encodeURIComponent(channelId)}`),
+    );
+  }
+
+  leaveServer(serverId: string): Observable<void> {
+    return this.handle(
+      this.http.post<void>(
+        `${this.baseUrl}/servers/${encodeURIComponent(serverId)}/leave`,
+        {},
+      ),
+    );
+  }
+
+  updateProfile(payload: { pseudo?: string; avatarUrl?: string | null }): Observable<User> {
+    return this.handle(this.http.patch<User>(`${this.baseUrl}/users/me`, payload));
+  }
+
   private handle<T>(source$: Observable<T>): Observable<T> {
     return source$.pipe(catchError((err: unknown) => throwError(() => this.toApiError(err))));
   }

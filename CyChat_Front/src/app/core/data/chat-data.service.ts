@@ -31,4 +31,25 @@ export abstract class ChatDataService {
 
   //POST /channels/{channelId}/messages
   abstract sendMessage(channelId: string, content: string): Observable<Message>;
+
+  //PATCH /messages/{messageId}
+  abstract updateMessage(messageId: string, content: string): Observable<Message>;
+
+  //DELETE /messages/{messageId}
+  abstract deleteMessage(messageId: string): Observable<void>;
+
+  //POST /servers/{serverId}/channels
+  abstract createChannel(serverId: string, name: string): Observable<Channel>;
+
+  //PATCH /channels/{channelId}
+  abstract renameChannel(channelId: string, name: string): Observable<Channel>;
+
+  //DELETE /channels/{channelId}
+  abstract deleteChannel(channelId: string): Observable<void>;
+
+  //POST /servers/{serverId}/leave
+  abstract leaveServer(serverId: string): Observable<void>;
+
+  //PATCH /users/me
+  abstract updateProfile(payload: { pseudo?: string; avatarUrl?: string | null }): Observable<User>;
 }

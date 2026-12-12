@@ -119,4 +119,53 @@ describe('HttpChatDataService', () => {
       message: "Code d'invitation introuvable.",
     });
   });
+
+  it('calls message update/delete, channel CRUD, leaveServer and updateProfile endpoints', async () => {
+    const updateMsgP = firstValueFrom(service.updateMessage('m1', 'Modifié'));
+    const updateMsgReq = httpMock.expectOne(`${base}/messages/m1`);
+    expect(updateMsgReq.request.method).toBe('PATCH');
+    expect(updateMsgReq.request.body).toEqual({ content: 'Modifié' });
+    updateMsgReq.flush({ id: 'm1', channelId: 'ch-1', authorId: 'u1', content: 'Modifié', createdAt: '2026-12-10T00:00:00Z' });
+    await updateMsgP;
+
+    const delMsgP = firstValueFrom(service.deleteMessage('m1'));
+    const delMsgReq = httpMock.expectOne(`${base}/messages/m1`);
+    expect(delMsgReq.request.method).toBe('DELETE');
+    delMsgReq.flush(null);
+    await delMsgP;
+
+    const createChP = firstValueFrom(service.createChannel('s1', 'annonces'));
+    const createChReq = httpMock.expectOne(`${base}/servers/s1/channels`);
+    expect(createChReq.request.method).toBe('POST');
+    expect(createChReq.request.body).toEqual({ name: 'annonces' });
+    createChReq.flush({ id: 'ch-2', serverId: 's1', name: 'annonces', createdAt: '2026-12-10T00:00:00Z' });
+    await createChP;
+
+    const renameChP = firstValueFrom(service.renameChannel('ch-2', 'infos'));
+    const renameChReq = httpMock.expectOne(`${base}/channels/ch-2`);
+    expect(renameChReq.request.method).toBe('PATCH');
+    expect(renameChReq.request.body).toEqual({ name: 'infos' });
+    renameChReq.flush({ id: 'ch-2', serverId: 's1', name: 'infos', createdAt: '2026-12-10T00:00:00Z' });
+    await renameChP;
+
+    const delChP = firstValueFrom(service.deleteChannel('ch-2'));
+    const delChReq = httpMock.expectOne(`${base}/channels/ch-2`);
+    expect(delChReq.request.method).toBe('DELETE');
+    delChReq.flush(null);
+    await delChP;
+
+    const leaveP = firstValueFrom(service.leaveServer('s1'));
+    const leaveReq = httpMock.expectOne(`${base}/servers/s1/leave`);
+    expect(leaveReq.request.method).toBe('POST');
+    expect(leaveReq.request.body).toEqual({});
+    leaveReq.flush(null);
+    await leaveP;
+
+    const profileP = firstValueFrom(service.updateProfile({ pseudo: 'Loris_42' }));
+    const profileReq = httpMock.expectOne(`${base}/users/me`);
+    expect(profileReq.request.method).toBe('PATCH');
+    expect(profileReq.request.body).toEqual({ pseudo: 'Loris_42' });
+    profileReq.flush({ id: 'u1', pseudo: 'Loris_42', avatarUrl: null, createdAt: '2026-12-10T00:00:00Z' });
+    await profileP;
+  });
 });

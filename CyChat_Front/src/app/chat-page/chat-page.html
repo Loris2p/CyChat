@@ -12,13 +12,20 @@
     [activeChannelId]="activeChannelId()"
     [currentUser]="currentUser()"
     [loading]="state() === 'loading'"
+    [isAdmin]="isAdmin()"
     (channelSelected)="onChannelSelected($event)"
+    (leaveServerRequested)="onLeaveServer()"
+    (channelCreateRequested)="onChannelCreate($event)"
+    (profileUpdated)="onProfileUpdated($event)"
   />
 
   <main class="chat">
       <chat-header
         [channelName]="channelName()"
         [serverName]="activeServer()?.name ?? ''"
+        [isAdmin]="isAdmin()"
+        (channelRenameRequested)="onActiveChannelRename($event)"
+        (channelDeleteRequested)="onActiveChannelDelete()"
       />
 
       <message-list
@@ -28,6 +35,12 @@
         [state]="state()"
         [errorMessage]="errorMessage()"
         [hasChannel]="activeChannelId() !== null"
+        [canModerate]="isAdmin()"
+        [hasMore]="nextCursor() !== null"
+        [loadingMore]="loadingMore()"
+        (loadMore)="onLoadMoreMessages()"
+        (messageEdited)="onMessageEdited($event)"
+        (messageDeleted)="onMessageDeleted($event)"
       />
 
     <div class="block message-input">

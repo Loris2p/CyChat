@@ -22,6 +22,7 @@ interface MessagesLoaded {
   ok: true;
   messages: Message[];
   authors: User[];
+  nextCursor: string | null;
 }
 
 interface Failed {
@@ -49,6 +50,7 @@ export class ChatPage {
   protected readonly activeServer = computed(
     () => this.servers().find((s) => s.id === this.activeServerId()) ?? null,
   );
+  protected readonly isAdmin = computed(() => this.activeServer()?.myRole === 'ADMIN');
 
   protected readonly channels = signal<Channel[]>([]);
   protected readonly activeChannelId = signal<string | null>(null);
@@ -57,6 +59,8 @@ export class ChatPage {
   );
   protected readonly currentUser = signal<User | null>(null);
   protected readonly messages = signal<Message[]>([]);
+  protected readonly nextCursor = signal<string | null>(null);
+  protected readonly loadingMore = signal(false);
   protected readonly authors = signal<Map<string, User>>(new Map());
   protected readonly sending = signal(false);
   protected readonly inputDisabled = computed(
@@ -119,6 +123,7 @@ export class ChatPage {
           if (channelId !== null) {
             this.state.set('loading');
             this.messages.set([]);
+            this.nextCursor.set(null);
           }
         }),
         switchMap((channelId) => (channelId === null ? of(null) : this.loadMessages(channelId))),
@@ -133,6 +138,7 @@ export class ChatPage {
         }
         this.authors.set(new Map(result.authors.map((u) => [u.id, u])));
         this.messages.set([...result.messages].reverse());
+        this.nextCursor.set(result.nextCursor);
         this.state.set('ready');
       });
     
@@ -211,6 +217,133 @@ export class ChatPage {
       });
   }
 
+  protected onLoadMoreMessages(): void {
+    const channelId = this.activeChannelId();
+    const cursor = this.nextCursor();
+    if (!channelId || !cursor || this.loadingMore()) return;
+
+    this.loadingMore.set(true);
+    this.loadMessages(channelId, cursor)
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe((result) => {
+        this.loadingMore.set(false);
+        if (!result.ok || this.activeChannelId() !== channelId) return;
+
+        this.authors.update((existing) => {
+          const next = new Map(existing);
+          for (const u of result.authors) next.set(u.id, u);
+          return next;
+        });
+        const older = [...result.messages].reverse();
+        this.messages.update((list) => [...older, ...list]);
+        this.nextCursor.set(result.nextCursor);
+      });
+  }
+
+  protected onMessageEdited(event: { id: string; content: string }): void {
+    this.data
+      .updateMessage(event.id, event.content)
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe({
+        next: (updated) => {
+          this.messages.update((list) =>
+            list.map((m) => (m.id === updated.id ? updated : m)),
+          );
+        },
+        error: (err: unknown) => this.fail(err),
+      });
+  }
+
+  protected onMessageDeleted(messageId: string): void {
+    this.data
+      .deleteMessage(messageId)
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe({
+        next: () => {
+          this.messages.update((list) => list.filter((m) => m.id !== messageId));
+        },
+        error: (err: unknown) => this.fail(err),
+      });
+  }
+
+  protected onChannelCreate(name: string): void {
+    const serverId = this.activeServerId();
+    if (!serverId) return;
+
+    this.data
+      .createChannel(serverId, name)
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe({
+        next: (channel) => {
+          this.channels.update((list) => [...list, channel]);
+          this.activeChannelId.set(channel.id);
+        },
+        error: (err: unknown) => this.fail(err),
+      });
+  }
+
+  protected onActiveChannelRename(name: string): void {
+    const channelId = this.activeChannelId();
+    if (!channelId) return;
+
+    this.data
+      .renameChannel(channelId, name)
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe({
+        next: (updated) => {
+          this.channels.update((list) =>
+            list.map((c) => (c.id === updated.id ? updated : c)),
+          );
+        },
+        error: (err: unknown) => this.fail(err),
+      });
+  }
+
+  protected onActiveChannelDelete(): void {
+    const channelId = this.activeChannelId();
+    if (!channelId) return;
+
+    this.data
+      .deleteChannel(channelId)
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe({
+        next: () => {
+          const remaining = this.channels().filter((c) => c.id !== channelId);
+          this.channels.set(remaining);
+          this.activeChannelId.set(remaining[0]?.id ?? null);
+        },
+        error: (err: unknown) => this.fail(err),
+      });
+  }
+
+  protected onLeaveServer(): void {
+    const serverId = this.activeServerId();
+    if (!serverId) return;
+
+    this.data
+      .leaveServer(serverId)
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe({
+        next: () => {
+          const remaining = this.servers().filter((s) => s.id !== serverId);
+          this.servers.set(remaining);
+          this.activeServerId.set(remaining[0]?.id ?? null);
+          if (remaining.length === 0) {
+            this.state.set('ready');
+          }
+        },
+        error: (err: unknown) => this.fail(err),
+      });
+  }
+
+  protected onProfileUpdated(user: User): void {
+    this.currentUser.set(user);
+    this.authors.update((map) => new Map(map).set(user.id, user));
+    this.members.update((list) =>
+      list.map((m) => (m.user.id === user.id ? { ...m, user } : m)),
+    );
+  }
+
   private loadChannels(serverId: string): Observable<ChannelsLoaded | Failed> {
     return this.data.getChannels(serverId).pipe(
       map((channels): ChannelsLoaded => ({ ok: true, channels })),
@@ -218,13 +351,22 @@ export class ChatPage {
     );
   }
 
-  private loadMessages(channelId: string): Observable<MessagesLoaded | Failed> {
-    return this.data.getMessages(channelId).pipe(
+  private loadMessages(channelId: string, before?: string | null): Observable<MessagesLoaded | Failed> {
+    return this.data.getMessages(channelId, before).pipe(
       switchMap((page) => {
         const authorIds = [...new Set(page.items.map((m) => m.authorId))];
         return this.data
           .getUsersByIds(authorIds)
-          .pipe(map((authors): MessagesLoaded => ({ ok: true, messages: page.items, authors })));
+          .pipe(
+            map(
+              (authors): MessagesLoaded => ({
+                ok: true,
+                messages: page.items,
+                authors,
+                nextCursor: page.nextCursor ?? null,
+              }),
+            ),
+          );
       }),
       catchError((err: unknown) => of<Failed>({ ok: false, message: this.messageOf(err) })),
     );

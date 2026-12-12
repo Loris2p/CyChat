@@ -1,4 +1,4 @@
-import { Component, ElementRef, afterRenderEffect, computed, input, signal, viewChild } from '@angular/core';
+import { Component, ElementRef, afterRenderEffect, computed, input, output, signal, viewChild } from '@angular/core';
 import { Message, User } from '../core/models/chat.models';
 import { MessageItem } from '../message-item/message-item';
 
@@ -34,6 +34,13 @@ export class MessageList {
   readonly state = input<MessageListState>('loading');
   readonly errorMessage = input('');
   readonly hasChannel = input(true);
+  readonly canModerate = input(false);
+  readonly hasMore = input(false);
+  readonly loadingMore = input(false);
+
+  readonly loadMore = output<void>();
+  readonly messageEdited = output<{ id: string; content: string }>();
+  readonly messageDeleted = output<string>();
 
   private readonly scroller = viewChild.required<ElementRef<HTMLElement>>('scroller');
 
