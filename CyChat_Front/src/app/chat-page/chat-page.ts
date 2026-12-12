@@ -80,7 +80,7 @@ export class ChatPage {
   protected readonly authors = signal<Map<string, User>>(new Map());
   protected readonly sending = signal(false);
   protected readonly inputDisabled = computed(
-    () => this.state() !== 'ready' || this.activeChannelId() === null || this.sending(),
+    () => this.state() !== 'ready' || this.activeChannelId() === null,
   );
   protected readonly inputPlaceholder = computed(() => {
     const name = this.channelName();
