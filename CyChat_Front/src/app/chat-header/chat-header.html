@@ -1,4 +1,15 @@
 <header class="header">
+  <button
+    #navButton
+    type="button"
+    class="icon-button nav-toggle"
+    aria-label="Serveurs et salons"
+    aria-controls="nav-drawer"
+    [attr.aria-expanded]="navOpen()"
+    (click)="navToggled.emit()"
+  >
+    <ng-icon name="heroBars3" size="24" aria-hidden="true" />
+  </button>
   @if (channelName()) {
     @if (editing()) {
       <form class="rename-form" (submit)="submitEdit($event)">
@@ -41,4 +52,15 @@
       }
     }
   }
+  <button
+    #membersButton
+    type="button"
+    class="icon-button members-toggle"
+    aria-label="Membres"
+    aria-controls="members-drawer"
+    [attr.aria-expanded]="membersOpen()"
+    (click)="membersToggled.emit()"
+  >
+    <ng-icon name="heroUsers" size="24" aria-hidden="true" />
+  </button>
 </header>

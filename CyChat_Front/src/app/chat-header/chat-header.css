@@ -115,3 +115,43 @@ button.primary {
   color: var(--color-on-accent);
   font-weight: 600;
 }
+
+.icon-button {
+  display: none;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  width: 44px; 
+  height: 44px;
+  padding: 0;
+  border: 0;
+  border-radius: var(--radius-m);
+  background: transparent;
+  color: inherit;
+  cursor: pointer;
+}
+
+.icon-button:hover {
+  background: var(--color-surface);
+}
+
+.icon-button:focus-visible {
+  outline: 2px solid var(--color-focus-ring);
+  outline-offset: 2px;
+}
+
+.members-toggle {
+  margin-left: auto;
+}
+
+@media (max-width: 1023.98px) {
+  .members-toggle {
+    display: inline-flex;
+  }
+}
+
+@media (max-width: 767.98px) {
+  .nav-toggle {
+    display: inline-flex;
+  }
+}

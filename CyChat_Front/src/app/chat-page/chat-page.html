@@ -1,24 +1,27 @@
 <div class="layout">
-  <server-bar
-    [servers]="servers()"
-    [activeServerId]="activeServerId()"
-    (serverSelected)="onServerSelected($event)"
-    (addRequested)="onAddRequested()"
-  />
+  <div class="nav" id="nav-drawer" [class.open]="navOpen()">
 
-  <channel-list
-    [serverName]="activeServer()?.name ?? ''"
-    [channels]="channels()"
-    [activeChannelId]="activeChannelId()"
-    [currentUser]="currentUser()"
-    [loading]="state() === 'loading'"
-    [isAdmin]="isAdmin()"
-    (channelSelected)="onChannelSelected($event)"
-    (leaveServerRequested)="onLeaveServer()"
-    (inviteRequested)="onInviteRequested()"
-    (channelCreateRequested)="onChannelCreate($event)"
-    (profileUpdated)="onProfileUpdated($event)"
-  />
+    <server-bar
+      [servers]="servers()"
+      [activeServerId]="activeServerId()"
+      (serverSelected)="onServerSelected($event)"
+      (addRequested)="onAddRequested()"
+    />
+
+    <channel-list
+      [serverName]="activeServer()?.name ?? ''"
+      [channels]="channels()"
+      [activeChannelId]="activeChannelId()"
+      [currentUser]="currentUser()"
+      [loading]="state() === 'loading'"
+      [isAdmin]="isAdmin()"
+      (channelSelected)="onChannelSelected($event)"
+      (leaveServerRequested)="onLeaveServer()"
+      (inviteRequested)="onInviteRequested()"
+      (channelCreateRequested)="onChannelCreate($event)"
+      (profileUpdated)="onProfileUpdated($event)"
+    />
+  </div>
 
   <main class="chat">
       <chat-header
@@ -27,6 +30,10 @@
         [isAdmin]="isAdmin()"
         (channelRenameRequested)="onActiveChannelRename($event)"
         (channelDeleteRequested)="onActiveChannelDelete()"
+        [navOpen]="navOpen()"
+        [membersOpen]="membersOpen()"
+        (navToggled)="toggleNav()"
+        (membersToggled)="toggleMembers()"
       />
 
       <message-list
@@ -53,9 +60,10 @@
       />
     </div>
   </main>
-
     <member-list
       class="member-list"
+      id="members-drawer"
+      [class.open]="membersOpen()"
       [members]="members()"
       [onlineUserIds]="onlineUserIds()"
       [currentUserId]="currentUser()?.id ?? null"
@@ -67,5 +75,8 @@
     />
 </div>
 
+@if (navOpen() || membersOpen()) {
+  <div class="backdrop" (click)="closeDrawers()" aria-hidden="true"></div>
+}
 <server-dialog (serverAdded)="onServerAdded($event)" />
 <invite-dialog />

@@ -1,11 +1,11 @@
-import { Component, input, output, signal } from '@angular/core';
+import { Component, input, output, signal, ElementRef, viewChild } from '@angular/core';
 import { NgIcon, provideIcons } from '@ng-icons/core';
-import { heroPencilSquare, heroTrash } from '@ng-icons/heroicons/outline';
+import { heroPencilSquare, heroTrash, heroBars3, heroUsers } from '@ng-icons/heroicons/outline';
 
 @Component({
   selector: 'chat-header',
   imports: [NgIcon],
-  providers: [provideIcons({ heroPencilSquare, heroTrash })],
+  providers: [provideIcons({ heroPencilSquare, heroTrash, heroBars3, heroUsers })],
   templateUrl: './chat-header.html',
   styleUrl: './chat-header.css',
 })
@@ -13,6 +13,15 @@ export class ChatHeader {
   readonly channelName = input('');
   readonly serverName = input('');
   readonly isAdmin = input(false);
+
+  readonly navOpen = input(false);
+  readonly membersOpen = input(false);
+
+  readonly navToggled = output<void>();
+  readonly membersToggled = output<void>();
+
+  private readonly navButton = viewChild<ElementRef<HTMLButtonElement>>('navButton');
+  private readonly membersButton = viewChild<ElementRef<HTMLButtonElement>>('membersButton');
 
   readonly channelRenameRequested = output<string>();
   readonly channelDeleteRequested = output<void>();
@@ -39,5 +48,13 @@ export class ChatHeader {
     this.editing.set(false);
     if (!trimmed || trimmed === this.channelName()) return;
     this.channelRenameRequested.emit(trimmed);
+  }
+
+  focusNavButton(): void {
+    this.navButton()?.nativeElement.focus();
+  }
+
+  focusMembersButton(): void {
+    this.membersButton()?.nativeElement.focus();
   }
 }
