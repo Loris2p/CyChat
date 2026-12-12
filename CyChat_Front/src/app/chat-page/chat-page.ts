@@ -4,6 +4,7 @@ import { Observable, catchError, forkJoin, map, of, switchMap, tap } from 'rxjs'
 import { ChatDataService } from '../core/data/chat-data.service';
 import { ToastService } from '../core/notifications/toast.service';
 import { Message, Server, User, Channel, Member, Role } from '../core/models/chat.models';
+import { SseEvent, SseService } from '../core/realtime/sse.service';
 import { ServerBar } from '../server-bar/server-bar';
 import { ServerDialog } from '../server-dialog/server-dialog';
 import { ChannelList } from '../channel-list/channel-list';
@@ -40,6 +41,7 @@ interface Failed {
 export class ChatPage {
   private readonly data = inject(ChatDataService);
   private readonly toast = inject(ToastService);
+  private readonly sse = inject(SseService);
   private readonly destroyRef = inject(DestroyRef);
 
   private readonly serverDialog = viewChild.required(ServerDialog);
@@ -172,6 +174,12 @@ export class ChatPage {
         this.members.set(result.members);
         this.onlineUserIds.set(result.online);
       });
+
+    this.sse.connect();
+    this.destroyRef.onDestroy(() => this.sse.disconnect());
+    this.sse.events$
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe((event) => this.handleSseEvent(event));
   }
 
   protected onServerSelected(serverId: string): void {
@@ -210,7 +218,9 @@ export class ChatPage {
           if (me && !this.authors().has(me.id)) {
             this.authors.update((map) => new Map(map).set(me.id, me));
           }
-          this.messages.update((list) => [...list, message]);
+          this.messages.update((list) =>
+            list.some((m) => m.id === message.id) ? list : [...list, message],
+          );
         },
         error: (err: unknown) => {
           this.sending.set(false);
@@ -431,6 +441,64 @@ export class ChatPage {
       }),
       catchError((err: unknown) => of<Failed>({ ok: false, message: this.messageOf(err) })),
     );
+  }
+
+  private handleSseEvent(event: SseEvent): void {
+    switch (event.type) {
+      case 'message.created': {
+        const message = event.data;
+        if (message.channelId !== this.activeChannelId()) return;
+
+        this.messages.update((list) =>
+          list.some((m) => m.id === message.id) ? list : [...list, message],
+        );
+        this.ensureAuthorLoaded(message.authorId);
+        break;
+      }
+      case 'message.updated': {
+        const updated = event.data;
+        if (updated.channelId !== this.activeChannelId()) return;
+
+        this.messages.update((list) =>
+          list.map((m) => (m.id === updated.id ? updated : m)),
+        );
+        break;
+      }
+      case 'message.deleted': {
+        const deleted = event.data;
+        if (deleted.channelId !== this.activeChannelId()) return;
+
+        this.messages.update((list) => list.filter((m) => m.id !== deleted.id));
+        break;
+      }
+    }
+  }
+
+  private ensureAuthorLoaded(authorId: string): void {
+    if (this.authors().has(authorId)) return;
+
+    const member = this.members().find((m) => m.user.id === authorId);
+    if (member) {
+      this.authors.update((map) => new Map(map).set(authorId, member.user));
+      return;
+    }
+
+    this.data
+      .getUsersByIds([authorId])
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe({
+        next: (users) => {
+          if (users.length === 0) return;
+          this.authors.update((existing) => {
+            const next = new Map(existing);
+            for (const u of users) next.set(u.id, u);
+            return next;
+          });
+        },
+        error: () => {
+          // Non-blocking: message still renders with fallback author display.
+        },
+      });
   }
 
   private notifyError(err: unknown): void {
