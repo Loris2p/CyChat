@@ -58,10 +58,11 @@ public class StreamController {
                                     .comment("keepalive")
                                     .build()));
 
-            return presenceService.openConnection(userId)
+                return presenceService.openConnection(userId)
                     .then(userCommunityClient.findServerIds(userId))
                     .doOnNext(serverIds::addAll)
-                    .thenMany(Flux.merge(eventSubscriber.subscribeEvents(serverIds, userId), keepaliveFlux))
+                    .thenMany(Flux.merge(eventSubscriber.subscribeEvents(serverIds, userId), keepaliveFlux)
+                            .startWith(ServerSentEvent.<String>builder().comment("connected").build()))
                     .doFinally(signal -> presenceService.closeConnection(userId)
                             .doOnError(error -> log.warn("Failed to remove presence after SSE stream closed", error))
                             .subscribe());
