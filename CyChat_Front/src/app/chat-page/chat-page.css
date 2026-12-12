@@ -30,6 +30,10 @@
 }
 
 @media (max-width: 1023.98px) {
+  .layout {
+    grid-template-columns: var(--server-bar-width) var(--channel-list-width) minmax(0, 1fr);
+  }
+
   .member-list {
     position: fixed;
     inset-block: 0;
