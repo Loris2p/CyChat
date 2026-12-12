@@ -44,4 +44,11 @@ public record DomainEvent(
                 "userId", userId
         ));
     }
+    public static DomainEvent memberRoleChanged(UUID serverId, UUID userId, String role) {
+        return new DomainEvent("member.role_changed", serverId, Map.of(
+                "serverId", serverId,
+                "userId", userId,
+                "role", role
+        ));
+    }
 }

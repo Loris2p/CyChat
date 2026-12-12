@@ -63,6 +63,7 @@ public class MemberService {
         }
 
         target.setRole(newRole);
+        eventPublisher.publishEvent(DomainEvent.memberRoleChanged(serverId, targetUserId, newRole.name()));
         return MemberResponse.from(memberRepository.save(target));
     }
 
