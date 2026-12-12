@@ -1,10 +1,4 @@
 <header class="header">
-  @if (serverName()) {
-    <span class="server">{{ serverName() }}</span>
-  }
-  @if (serverName() && channelName()) {
-    <span class="separator" aria-hidden="true">›</span>
-  }
   @if (channelName()) {
     @if (editing()) {
       <form class="rename-form" (submit)="submitEdit($event)">

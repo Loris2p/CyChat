@@ -1,0 +1,43 @@
+<dialog #dialog aria-labelledby="invite-dialog-title" (click)="onDialogClick($event)">
+  <header>
+    <h2 id="invite-dialog-title">Inviter sur {{ server()?.name }}</h2>
+    <button type="button" class="close" aria-label="Fermer" (click)="close()">
+      <span aria-hidden="true">×</span>
+    </button>
+  </header>
+
+  <p class="hint">Partage ce code pour inviter quelqu'un à rejoindre le serveur.</p>
+
+  <div class="code-row">
+    <label class="sr-only" for="server-invite-code">Code d'invitation</label>
+    <input
+      id="server-invite-code"
+      type="text"
+      readonly
+      [value]="loading() && !code() ? 'Chargement…' : code()"
+      aria-describedby="invite-dialog-error"
+    />
+    <button
+      type="button"
+      class="primary"
+      [disabled]="loading() || !code()"
+      (click)="copyCode()"
+    >
+      @if (copied()) {
+        Copié !
+      } @else {
+        Copier
+      }
+    </button>
+  </div>
+
+  <p id="invite-dialog-error" class="error" role="alert">{{ error() }}</p>
+
+  @if (server()?.myRole === 'ADMIN') {
+    <footer>
+      <button type="button" [disabled]="loading()" (click)="regenerate()">
+        Régénérer le code
+      </button>
+    </footer>
+  }
+</dialog>

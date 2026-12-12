@@ -4,6 +4,15 @@
     <div class="header-actions">
       <button
         type="button"
+        class="icon-btn"
+        aria-label="Inviter sur le serveur"
+        title="Inviter sur le serveur"
+        (click)="inviteRequested.emit()"
+      >
+        <ng-icon name="heroUserPlus" size="18" aria-hidden="true" />
+      </button>
+      <button
+        type="button"
         class="icon-btn danger"
         aria-label="Quitter le serveur"
         title="Quitter le serveur"

@@ -1,13 +1,13 @@
 import { Component, input, output, signal } from '@angular/core';
 import { NgIcon, provideIcons } from '@ng-icons/core';
-import { heroArrowRightOnRectangle, heroPlus } from '@ng-icons/heroicons/outline';
+import { heroArrowRightOnRectangle, heroPlus, heroUserPlus } from '@ng-icons/heroicons/outline';
 import { Channel, User } from '../core/models/chat.models';
 import { UserMenu } from '../user-menu/user-menu';
 
 @Component({
   selector: 'channel-list',
   imports: [UserMenu, NgIcon],
-  providers: [provideIcons({ heroArrowRightOnRectangle, heroPlus })],
+  providers: [provideIcons({ heroArrowRightOnRectangle, heroPlus, heroUserPlus })],
   templateUrl: './channel-list.html',
   styleUrl: './channel-list.css',
 })
@@ -21,6 +21,7 @@ export class ChannelList {
 
   readonly channelSelected = output<string>();
   readonly leaveServerRequested = output<void>();
+  readonly inviteRequested = output<void>();
   readonly channelCreateRequested = output<string>();
   readonly profileUpdated = output<User>();
 

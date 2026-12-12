@@ -1,5 +1,5 @@
 import { Observable } from 'rxjs';
-import { Channel, Member, Message, MessagePage, Role, Server, User } from '../models/chat.models';
+import { Channel, InviteCode, Member, Message, MessagePage, Role, Server, User } from '../models/chat.models';
 
 export abstract class ChatDataService {
   //GET /users/me
@@ -15,23 +15,32 @@ export abstract class ChatDataService {
   abstract getMembers(serverId: string): Observable<Member[]>;
 
   //GET /channels/{channelId}/messages
-  abstract getMessages(channelId: string, before?: string | null, limit?: number): Observable<MessagePage>;
+  abstract getMessages(
+    channelId: string,
+    before?: string | null,
+    limit?: number,
+  ): Observable<MessagePage>;
 
-  //GET /users?ids=... 
+  //GET /users?ids=...
   abstract getUsersByIds(ids: string[]): Observable<User[]>;
 
   //GET /presence/servers/{serverId}
   abstract getOnlineUserIds(serverId: string): Observable<string[]>;
 
-  //POST /servers 
+  //POST /servers
   abstract createServer(name: string): Observable<Server>;
 
-  //POST /servers/join 
+  //POST /servers/join
   abstract joinServer(inviteCode: string): Observable<Server>;
+
+  //GET /servers/{serverId}/invite
+  abstract getServerInvite(serverId: string): Observable<InviteCode>;
+
+  //POST /servers/{serverId}/invite
+  abstract regenerateServerInvite(serverId: string): Observable<InviteCode>;
 
   //POST /channels/{channelId}/messages
   abstract sendMessage(channelId: string, content: string): Observable<Message>;
-
   //PATCH /messages/{messageId}
   abstract updateMessage(messageId: string, content: string): Observable<Message>;
 

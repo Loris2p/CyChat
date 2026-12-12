@@ -15,6 +15,7 @@
     [isAdmin]="isAdmin()"
     (channelSelected)="onChannelSelected($event)"
     (leaveServerRequested)="onLeaveServer()"
+    (inviteRequested)="onInviteRequested()"
     (channelCreateRequested)="onChannelCreate($event)"
     (profileUpdated)="onProfileUpdated($event)"
   />
@@ -67,3 +68,4 @@
 </div>
 
 <server-dialog (serverAdded)="onServerAdded($event)" />
+<invite-dialog />
