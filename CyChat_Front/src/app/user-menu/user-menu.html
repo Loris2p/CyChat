@@ -9,7 +9,7 @@
 >
   <app-avatar [user]="user()" [size]="40" aria-hidden="true" />
   <span class="pseudo">{{ user().pseudo }}</span>
-  <span class="chevron" [class.open]="open()" aria-hidden="true">▴</span>
+  <ng-icon name="heroChevronUp" size="16" class="chevron" [class.open]="open()" aria-hidden="true" />
 </button>
 
 @if (open()) {
@@ -40,12 +40,16 @@
           </div>
         </form>
       } @else {
-        <button type="button" class="full-width" (click)="startEditPseudo()">
+        <button type="button" class="full-width icon-text" (click)="startEditPseudo()">
+          <ng-icon name="heroPencilSquare" size="15" aria-hidden="true" />
           Modifier mon pseudo
         </button>
       }
     </div>
 
-    <button type="button" class="logout" (click)="onLogout()">Se déconnecter</button>
+    <button type="button" class="logout icon-text" (click)="onLogout()">
+      <ng-icon name="heroArrowRightOnRectangle" size="15" aria-hidden="true" />
+      Se déconnecter
+    </button>
   </div>
 }

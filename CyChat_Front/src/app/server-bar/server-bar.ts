@@ -1,9 +1,13 @@
 import { Component, input, output } from '@angular/core';
+import { NgIcon, provideIcons } from '@ng-icons/core';
+import { heroPlus } from '@ng-icons/heroicons/outline';
 import { Server } from '../core/models/chat.models';
 import { getInitials } from '../shared/initials';
 
 @Component({
   selector: 'server-bar',
+  imports: [NgIcon],
+  providers: [provideIcons({ heroPlus })],
   templateUrl: './server-bar.html',
   styleUrl: './server-bar.css',
 })

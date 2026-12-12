@@ -168,4 +168,24 @@ describe('HttpChatDataService', () => {
     profileReq.flush({ id: 'u1', pseudo: 'Loris_42', avatarUrl: null, createdAt: '2026-12-10T00:00:00Z' });
     await profileP;
   });
+
+  it('updates a member role and removes a member', async () => {
+    const roleP = firstValueFrom(service.updateMemberRole('s1', 'u2', 'ADMIN'));
+    const roleReq = httpMock.expectOne(`${base}/servers/s1/members/u2`);
+    expect(roleReq.request.method).toBe('PATCH');
+    expect(roleReq.request.body).toEqual({ role: 'ADMIN' });
+    const member = {
+      user: { id: 'u2', pseudo: 'Bob', createdAt: '2026-12-10T00:00:00Z' },
+      role: 'ADMIN',
+      joinedAt: '2026-12-10T00:00:00Z',
+    };
+    roleReq.flush(member);
+    await expect(roleP).resolves.toEqual(member);
+
+    const removeP = firstValueFrom(service.removeMember('s1', 'u2'));
+    const removeReq = httpMock.expectOne(`${base}/servers/s1/members/u2`);
+    expect(removeReq.request.method).toBe('DELETE');
+    removeReq.flush(null);
+    await removeP;
+  });
 });

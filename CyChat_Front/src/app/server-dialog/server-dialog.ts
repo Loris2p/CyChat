@@ -1,12 +1,15 @@
 import { Component, ElementRef, inject, output, signal, viewChild } from '@angular/core';
 import { FormControl, FormGroup, ReactiveFormsModule, Validators } from '@angular/forms';
+import { NgIcon, provideIcons } from '@ng-icons/core';
+import { heroXMark } from '@ng-icons/heroicons/outline';
 import { Observable } from 'rxjs';
 import { ChatDataService } from '../core/data/chat-data.service';
 import { Server } from '../core/models/chat.models';
 
 @Component({
   selector: 'server-dialog',
-  imports: [ReactiveFormsModule],
+  imports: [ReactiveFormsModule, NgIcon],
+  providers: [provideIcons({ heroXMark })],
   templateUrl: './server-dialog.html',
   styleUrl: './server-dialog.css',
 })

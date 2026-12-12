@@ -3,7 +3,7 @@ import { takeUntilDestroyed, toObservable } from '@angular/core/rxjs-interop';
 import { Observable, catchError, forkJoin, map, of, switchMap, tap } from 'rxjs';
 import { ChatDataService } from '../core/data/chat-data.service';
 import { ToastService } from '../core/notifications/toast.service';
-import { Message, Server, User, Channel, Member } from '../core/models/chat.models';
+import { Message, Server, User, Channel, Member, Role } from '../core/models/chat.models';
 import { ServerBar } from '../server-bar/server-bar';
 import { ServerDialog } from '../server-dialog/server-dialog';
 import { ChannelList } from '../channel-list/channel-list';
@@ -358,6 +358,51 @@ export class ChatPage {
     this.members.update((list) =>
       list.map((m) => (m.user.id === user.id ? { ...m, user } : m)),
     );
+  }
+
+  protected onMemberRoleChange(event: { userId: string; role: Role }): void {
+    const serverId = this.activeServerId();
+    if (!serverId) return;
+
+    this.data
+      .updateMemberRole(serverId, event.userId, event.role)
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe({
+        next: (updated) => {
+          this.members.update((list) =>
+            list.map((m) => (m.user.id === updated.user.id ? updated : m)),
+          );
+          this.toast.success(
+            updated.role === 'ADMIN'
+              ? `${updated.user.pseudo} est maintenant administrateur.`
+              : `${updated.user.pseudo} est maintenant membre.`,
+          );
+        },
+        error: (err: unknown) => this.notifyError(err),
+      });
+  }
+
+  protected onMemberRemove(userId: string): void {
+    const serverId = this.activeServerId();
+    if (!serverId) return;
+
+    const target = this.members().find((m) => m.user.id === userId);
+    const label = target ? target.user.pseudo : 'ce membre';
+    if (typeof confirm === 'function' && !confirm(`Exclure ${label} du serveur ?`)) {
+      return;
+    }
+
+    this.data
+      .removeMember(serverId, userId)
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe({
+        next: () => {
+          this.members.update((list) => list.filter((m) => m.user.id !== userId));
+          this.onlineUserIds.update((ids) => ids.filter((id) => id !== userId));
+          this.toast.success(`${label} a été exclu du serveur.`);
+        },
+        error: (err: unknown) => this.notifyError(err),
+      });
   }
 
   private loadChannels(serverId: string): Observable<ChannelsLoaded | Failed> {

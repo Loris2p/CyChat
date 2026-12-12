@@ -60,6 +60,9 @@
       [currentUserId]="currentUser()?.id ?? null"
       [loading]="membersLoading()"
       [failed]="membersFailed()"
+      [isAdmin]="isAdmin()"
+      (roleChangeRequested)="onMemberRoleChange($event)"
+      (removeRequested)="onMemberRemove($event)"
     />
 </div>
 
