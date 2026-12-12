@@ -3,6 +3,7 @@ import { Subject } from 'rxjs';
 import { environment } from '../../../environments/environment';
 import { AuthService } from '../auth/auth.service';
 import { Message } from '../models/chat.models';
+import { Role } from 'firebase/ai';
 
 export type SseConnectionState = 'disconnected' | 'connecting' | 'connected' | 'reconnecting';
 
@@ -12,7 +13,8 @@ export type SseEvent =
   | { type: 'message.deleted'; data: { id: string; channelId: string } }
   | { type: 'presence.updated'; data: { userId: string; online: boolean } }
   | { type: 'member.joined'; data: { userId: string } }
-  | { type: 'member.left'; data: { userId: string } };
+  | { type: 'member.left'; data: { userId: string } }
+  | { type: 'member.role_changed'; data: { serverId: string; userId: string; role: Role } }
 
 const KNOWN_EVENT_TYPES = new Set<SseEvent['type']>([
   'message.created',
@@ -21,6 +23,7 @@ const KNOWN_EVENT_TYPES = new Set<SseEvent['type']>([
   'presence.updated',
   'member.joined',
   'member.left',
+  'member.role_changed',
 ]);
 
 const INITIAL_RECONNECT_DELAY_MS = 1000;
