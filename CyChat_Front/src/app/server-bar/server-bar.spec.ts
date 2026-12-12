@@ -11,6 +11,7 @@ describe('ServerBar', () => {
     }).compileComponents();
 
     fixture = TestBed.createComponent(ServerBar);
+    fixture.componentRef.setInput('servers', []);
     component = fixture.componentInstance;
     await fixture.whenStable();
   });

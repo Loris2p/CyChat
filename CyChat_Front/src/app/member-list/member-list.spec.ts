@@ -11,6 +11,7 @@ describe('MemberList', () => {
     }).compileComponents();
 
     fixture = TestBed.createComponent(MemberList);
+    fixture.componentRef.setInput('members', []);
     component = fixture.componentInstance;
     await fixture.whenStable();
   });

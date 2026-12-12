@@ -11,6 +11,7 @@ describe('ChannelList', () => {
     }).compileComponents();
 
     fixture = TestBed.createComponent(ChannelList);
+    fixture.componentRef.setInput('channels', []);
     component = fixture.componentInstance;
     await fixture.whenStable();
   });

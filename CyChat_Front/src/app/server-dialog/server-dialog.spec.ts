@@ -1,4 +1,6 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
+import { MockChatDataService } from '../core/data/mock-chat-data.service';
+import { ChatDataService } from '../core/data/chat-data.service';
 import { ServerDialog } from './server-dialog';
 
 describe('ServerDialog', () => {
@@ -8,6 +10,7 @@ describe('ServerDialog', () => {
   beforeEach(async () => {
     await TestBed.configureTestingModule({
       imports: [ServerDialog],
+      providers: [{ provide: ChatDataService, useClass: MockChatDataService }],
     }).compileComponents();
 
     fixture = TestBed.createComponent(ServerDialog);

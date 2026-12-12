@@ -39,6 +39,7 @@ export class MessageList {
   readonly loadingMore = input(false);
 
   readonly loadMore = output<void>();
+  readonly retryRequested = output<void>();
   readonly messageEdited = output<{ id: string; content: string }>();
   readonly messageDeleted = output<string>();
 
