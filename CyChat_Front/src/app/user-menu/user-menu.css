@@ -34,13 +34,50 @@
   outline-offset: -2px;
 }
 
-.pseudo {
+.avatar-wrap {
+  position: relative;
+  display: inline-flex;
+  flex: none;
+}
+
+.status-dot {
+  position: absolute;
+  right: -1px;
+  bottom: -1px;
+  width: 11px;
+  height: 11px;
+  border: 2px solid var(--color-surface-raised);
+  border-radius: 50%;
+  background: var(--color-offline);
+}
+
+.status-dot[data-state='connected'] {
+  background: var(--color-online);
+}
+
+.status-dot[data-state='connecting'],
+.status-dot[data-state='reconnecting'] {
+  background: var(--color-warning, #f0b232);
+}
+
+.user-info {
+  display: flex;
   flex: 1;
+  flex-direction: column;
   min-width: 0;
+}
+
+.pseudo {
   overflow: hidden;
   font-weight: 600;
   text-overflow: ellipsis;
   white-space: nowrap;
+}
+
+.connection-status {
+  color: var(--color-text-muted);
+  font-size: 0.72rem;
+  line-height: 1.2;
 }
 
 .chevron {

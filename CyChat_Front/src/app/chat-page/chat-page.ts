@@ -471,6 +471,17 @@ export class ChatPage {
         this.messages.update((list) => list.filter((m) => m.id !== deleted.id));
         break;
       }
+      case 'presence.updated': {
+        if (this.activeServerId() === null) return;
+        const { userId, online } = event.data;
+        this.onlineUserIds.update((ids) => {
+          if (online) {
+            return ids.includes(userId) ? ids : [...ids, userId];
+          }
+          return ids.filter((id) => id !== userId);
+        });
+        break;
+      }
     }
   }
 

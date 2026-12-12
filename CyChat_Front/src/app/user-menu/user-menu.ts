@@ -1,4 +1,4 @@
-import { Component, ElementRef, inject, input, output, signal, viewChild } from '@angular/core';
+import { Component, computed, ElementRef, inject, input, output, signal, viewChild } from '@angular/core';
 import { Router } from '@angular/router';
 import { NgIcon, provideIcons } from '@ng-icons/core';
 import {
@@ -9,6 +9,7 @@ import {
 import { AuthService } from '../core/auth/auth.service';
 import { ChatDataService } from '../core/data/chat-data.service';
 import { User } from '../core/models/chat.models';
+import { SseService } from '../core/realtime/sse.service';
 import { Avatar } from '../avatar/avatar';
 import { ThemeSwitcher } from '../theme-switcher/theme-switcher';
 
@@ -26,12 +27,26 @@ import { ThemeSwitcher } from '../theme-switcher/theme-switcher';
 export class UserMenu {
   private readonly auth = inject(AuthService);
   private readonly data = inject(ChatDataService);
+  private readonly sse = inject(SseService);
   private readonly router = inject(Router);
   private readonly host = inject<ElementRef<HTMLElement>>(ElementRef);
   private readonly trigger = viewChild.required<ElementRef<HTMLButtonElement>>('trigger');
 
   readonly user = input.required<User>();
   readonly profileUpdated = output<User>();
+
+  protected readonly connectionState = this.sse.connectionState;
+  protected readonly statusLabel = computed(() => {
+    switch (this.connectionState()) {
+      case 'connected':
+        return 'Connecté';
+      case 'connecting':
+      case 'reconnecting':
+        return 'Reconnexion…';
+      case 'disconnected':
+        return 'Hors ligne';
+    }
+  });
 
   protected readonly open = signal(false);
   protected readonly editingPseudo = signal(false);

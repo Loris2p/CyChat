@@ -7,8 +7,14 @@
   [attr.aria-label]="'Menu de ' + user().pseudo"
   (click)="toggle()"
 >
-  <app-avatar [user]="user()" [size]="40" aria-hidden="true" />
-  <span class="pseudo">{{ user().pseudo }}</span>
+  <span class="avatar-wrap" aria-hidden="true">
+    <app-avatar [user]="user()" [size]="40" />
+    <span class="status-dot" [attr.data-state]="connectionState()"></span>
+  </span>
+  <span class="user-info">
+    <span class="pseudo">{{ user().pseudo }}</span>
+    <span class="connection-status">{{ statusLabel() }}</span>
+  </span>
   <ng-icon name="heroChevronUp" size="16" class="chevron" [class.open]="open()" aria-hidden="true" />
 </button>
 
