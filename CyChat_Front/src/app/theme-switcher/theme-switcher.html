@@ -1,0 +1,13 @@
+<div class="switcher" role="group" aria-label="Choix du thème">
+  @for (option of options; track option.mode) {
+    <button
+      type="button"
+      class="option"
+      [class.active]="theme.mode() === option.mode"
+      [attr.aria-pressed]="theme.mode() === option.mode"
+      (click)="theme.set(option.mode)"
+    >
+      {{ option.label }}
+    </button>
+  }
+</div>

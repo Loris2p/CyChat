@@ -1,10 +1,11 @@
 import { Component, inject, signal } from '@angular/core';
 import { Router, RouterLink } from '@angular/router';
 import { AuthService } from '../core/auth/auth.service';
+import { ThemeSwitcher } from '../theme-switcher/theme-switcher';
 
 @Component({
   selector: 'login-page',
-  imports: [RouterLink],
+  imports: [RouterLink, ThemeSwitcher],
   templateUrl: './login-page.html',
   styleUrl: './login-page.css',
 })
