@@ -17,6 +17,51 @@
     } @else {
       <span class="sr-only">{{ pseudo() }} : </span>
     }
-    <p class="content">{{ message().content }}</p>
+    @if (editing()) {
+      <div class="edit-box">
+        <textarea
+          class="edit-input"
+          rows="2"
+          maxlength="2000"
+          aria-label="Modifier le message"
+          [value]="draft()"
+          (input)="onDraftInput($event)"
+          (keydown)="onEditKeydown($event)"
+        ></textarea>
+        <div class="edit-actions">
+          <button type="button" class="edit-save" (click)="saveEdit()">Enregistrer</button>
+          <button type="button" class="edit-cancel" (click)="cancelEdit()">Annuler</button>
+        </div>
+      </div>
+    } @else {
+      <p class="content">{{ message().content }}</p>
+    }
   </div>
+
+  @if (!editing() && (isMe() || canDelete())) {
+    <div class="actions">
+      @if (isMe()) {
+        <button
+          type="button"
+          class="action-btn"
+          aria-label="Modifier le message"
+          title="Modifier"
+          (click)="startEdit()"
+        >
+          <ng-icon name="heroPencilSquare" size="16" aria-hidden="true" />
+        </button>
+      }
+      @if (canDelete()) {
+        <button
+          type="button"
+          class="action-btn danger"
+          aria-label="Supprimer le message"
+          title="Supprimer"
+          (click)="onDelete()"
+        >
+          <ng-icon name="heroTrash" size="16" aria-hidden="true" />
+        </button>
+      }
+    </div>
+  }
 </article>

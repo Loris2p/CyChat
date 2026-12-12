@@ -29,6 +29,33 @@
       </div>
     </div>
 
+    <div class="section" role="group" aria-labelledby="user-menu-profile">
+      <p id="user-menu-profile" class="section-title">Profil</p>
+      @if (editingPseudo()) {
+        <form class="profile-form" (submit)="savePseudo($event)">
+          <input
+            type="text"
+            class="profile-input"
+            maxlength="32"
+            aria-label="Nouveau pseudo"
+            [value]="pseudoDraft()"
+            (input)="onPseudoInput($event)"
+          />
+          @if (pseudoError()) {
+            <p class="profile-error" role="alert">{{ pseudoError() }}</p>
+          }
+          <div class="profile-actions">
+            <button type="submit" class="primary" [disabled]="savingPseudo()">Enregistrer</button>
+            <button type="button" (click)="editingPseudo.set(false)">Annuler</button>
+          </div>
+        </form>
+      } @else {
+        <button type="button" class="full-width" (click)="startEditPseudo()">
+          Modifier mon pseudo
+        </button>
+      }
+    </div>
+
     <button type="button" class="logout" (click)="onLogout()">Se déconnecter</button>
   </div>
 }

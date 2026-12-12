@@ -17,6 +17,22 @@
   } @else if (rows().length === 0) {
     <p class="state">Aucun message pour l'instant. Écrivez le premier !</p>
   } @else {
+    @if (hasMore()) {
+      <div class="load-more">
+        <button
+          type="button"
+          class="load-more-btn"
+          [disabled]="loadingMore()"
+          (click)="loadMore.emit()"
+        >
+          @if (loadingMore()) {
+            Chargement…
+          } @else {
+            Charger les messages plus anciens
+          }
+        </button>
+      </div>
+    }
     <ul class="list">
       @for (row of rows(); track row.message.id) {
         <li>
@@ -24,7 +40,10 @@
             [message]="row.message"
             [author]="row.author"
             [isMe]="row.isMe"
+            [canDelete]="row.isMe || canModerate()"
             [showHeader]="row.showHeader"
+            (edited)="messageEdited.emit($event)"
+            (deleted)="messageDeleted.emit($event)"
           />
         </li>
       }

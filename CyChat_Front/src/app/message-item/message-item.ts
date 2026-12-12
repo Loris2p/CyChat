@@ -1,4 +1,6 @@
-import { Component, computed, input } from '@angular/core';
+import { Component, computed, input, output, signal } from '@angular/core';
+import { NgIcon, provideIcons } from '@ng-icons/core';
+import { heroPencilSquare, heroTrash } from '@ng-icons/heroicons/outline';
 import { Message, User } from '../core/models/chat.models';
 import { Avatar } from '../avatar/avatar';
 
@@ -15,7 +17,8 @@ function formatTime(iso: string): string {
 
 @Component({
   selector: 'message-item',
-  imports: [Avatar],
+  imports: [Avatar, NgIcon],
+  providers: [provideIcons({ heroPencilSquare, heroTrash })],
   templateUrl: './message-item.html',
   styleUrl: './message-item.css',
 })
@@ -23,7 +26,14 @@ export class MessageItem {
   readonly message = input.required<Message>();
   readonly author = input<User | null>(null);
   readonly isMe = input(false);
+  readonly canDelete = input(false);
   readonly showHeader = input(true);
+
+  readonly edited = output<{ id: string; content: string }>();
+  readonly deleted = output<string>();
+
+  protected readonly editing = signal(false);
+  protected readonly draft = signal('');
 
   protected readonly pseudo = computed(() => this.author()?.pseudo ?? 'Utilisateur inconnu');
 
@@ -39,4 +49,42 @@ export class MessageItem {
   protected readonly time = computed(() => formatTime(this.message().createdAt));
   protected readonly shortTime = computed(() => TIME_ONLY.format(new Date(this.message().createdAt)));
   protected readonly fullTime = computed(() => FULL.format(new Date(this.message().createdAt)));
+
+  protected startEdit(): void {
+    this.draft.set(this.message().content);
+    this.editing.set(true);
+  }
+
+  protected cancelEdit(): void {
+    this.editing.set(false);
+    this.draft.set('');
+  }
+
+  protected onDraftInput(event: Event): void {
+    this.draft.set((event.target as HTMLTextAreaElement).value);
+  }
+
+  protected onEditKeydown(event: KeyboardEvent): void {
+    if (event.key === 'Escape') {
+      event.preventDefault();
+      this.cancelEdit();
+    } else if (event.key === 'Enter' && !event.shiftKey) {
+      event.preventDefault();
+      this.saveEdit();
+    }
+  }
+
+  protected saveEdit(): void {
+    const trimmed = this.draft().trim();
+    if (!trimmed || trimmed === this.message().content) {
+      this.cancelEdit();
+      return;
+    }
+    this.edited.emit({ id: this.message().id, content: trimmed });
+    this.editing.set(false);
+  }
+
+  protected onDelete(): void {
+    this.deleted.emit(this.message().id);
+  }
 }

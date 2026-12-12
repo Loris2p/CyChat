@@ -6,6 +6,45 @@
     <span class="separator" aria-hidden="true">›</span>
   }
   @if (channelName()) {
-    <h1 class="channel"><span class="hash" aria-hidden="true">#</span>{{ channelName() }}</h1>
+    @if (editing()) {
+      <form class="rename-form" (submit)="submitEdit($event)">
+        <span class="hash" aria-hidden="true">#</span>
+        <input
+          type="text"
+          class="rename-input"
+          maxlength="50"
+          aria-label="Renommer le salon"
+          [value]="draft()"
+          (input)="onDraftInput($event)"
+          (keydown.escape)="cancelEdit()"
+        />
+        <button type="submit" class="primary">Enregistrer</button>
+        <button type="button" (click)="cancelEdit()">Annuler</button>
+      </form>
+    } @else {
+      <h1 class="channel"><span class="hash" aria-hidden="true">#</span>{{ channelName() }}</h1>
+      @if (isAdmin()) {
+        <div class="actions">
+          <button
+            type="button"
+            class="icon-btn"
+            aria-label="Renommer le salon"
+            title="Renommer le salon"
+            (click)="startEdit()"
+          >
+            <ng-icon name="heroPencilSquare" size="18" aria-hidden="true" />
+          </button>
+          <button
+            type="button"
+            class="icon-btn danger"
+            aria-label="Supprimer le salon"
+            title="Supprimer le salon"
+            (click)="channelDeleteRequested.emit()"
+          >
+            <ng-icon name="heroTrash" size="18" aria-hidden="true" />
+          </button>
+        </div>
+      }
+    }
   }
 </header>
