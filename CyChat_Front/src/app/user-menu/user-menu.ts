@@ -3,23 +3,12 @@ import { Router } from '@angular/router';
 import { AuthService } from '../core/auth/auth.service';
 import { ChatDataService } from '../core/data/chat-data.service';
 import { User } from '../core/models/chat.models';
-import { ThemeMode, ThemeService } from '../core/theme/theme.service';
 import { Avatar } from '../avatar/avatar';
-
-interface ThemeOption {
-  mode: ThemeMode;
-  label: string;
-}
-
-const THEME_OPTIONS: ThemeOption[] = [
-  { mode: 'light', label: 'Clair' },
-  { mode: 'dark', label: 'Sombre' },
-  { mode: 'system', label: 'Système' },
-];
+import { ThemeSwitcher } from '../theme-switcher/theme-switcher';
 
 @Component({
   selector: 'user-menu',
-  imports: [Avatar],
+  imports: [Avatar, ThemeSwitcher],
   templateUrl: './user-menu.html',
   styleUrl: './user-menu.css',
   host: {
@@ -34,13 +23,10 @@ export class UserMenu {
   private readonly host = inject<ElementRef<HTMLElement>>(ElementRef);
   private readonly trigger = viewChild.required<ElementRef<HTMLButtonElement>>('trigger');
 
-  protected readonly theme = inject(ThemeService);
-
   readonly user = input.required<User>();
   readonly profileUpdated = output<User>();
 
   protected readonly open = signal(false);
-  protected readonly themeOptions = THEME_OPTIONS;
   protected readonly editingPseudo = signal(false);
   protected readonly pseudoDraft = signal('');
   protected readonly savingPseudo = signal(false);

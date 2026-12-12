@@ -1,19 +1,7 @@
 <div class="page">
   <header class="topbar">
     <span class="brand">CyChat</span>
-    <div class="theme-switcher" role="group" aria-label="Choix du thème">
-      @for (item of themeModes; track item.mode) {
-        <button
-          type="button"
-          class="theme-btn"
-          [class.active]="theme.mode() === item.mode"
-          [attr.aria-pressed]="theme.mode() === item.mode"
-          (click)="theme.set(item.mode)"
-        >
-          {{ item.label }}
-        </button>
-      }
-    </div>
+    <theme-switcher />
   </header>
 
   <main class="hero">

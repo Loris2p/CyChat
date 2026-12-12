@@ -16,17 +16,7 @@
   <div id="user-menu-panel" class="panel" role="group" aria-label="Préférences et compte">
     <div class="section" role="group" aria-labelledby="user-menu-theme">
       <p id="user-menu-theme" class="section-title">Thème</p>
-      <div class="theme">
-        @for (option of themeOptions; track option.mode) {
-          <button
-            type="button"
-            [attr.aria-pressed]="theme.mode() === option.mode"
-            (click)="theme.set(option.mode)"
-          >
-            {{ option.label }}
-          </button>
-        }
-      </div>
+      <theme-switcher />
     </div>
 
     <div class="section" role="group" aria-labelledby="user-menu-profile">
