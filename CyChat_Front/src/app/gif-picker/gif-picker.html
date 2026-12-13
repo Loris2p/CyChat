@@ -1,0 +1,57 @@
+<section class="picker" role="dialog" aria-label="Sélecteur de GIFs">
+  <header class="header">
+    <div class="search-field">
+      <ng-icon name="heroMagnifyingGlass" size="16" class="search-icon" aria-hidden="true" />
+      <input
+        #searchInput
+        type="search"
+        class="search-input"
+        placeholder="Search KLIPY"
+        aria-label="Search KLIPY"
+        autocomplete="off"
+        [value]="query()"
+        (input)="onInput($event)"
+        [disabled]="!isConfigured"
+      />
+    </div>
+    <button type="button" class="close-btn" aria-label="Fermer" (click)="close()">
+      <ng-icon name="heroXMark" size="18" aria-hidden="true" />
+    </button>
+  </header>
+
+  <div class="body">
+    @if (!isConfigured) {
+      <p class="status">Clé API KLIPY non configurée.</p>
+    } @else if (loading() && gifs().length === 0) {
+      <p class="status" role="status">Chargement…</p>
+    } @else if (error()) {
+      <p class="status error" role="alert">{{ error() }}</p>
+    } @else if (gifs().length === 0) {
+      <p class="status">Aucun GIF trouvé.</p>
+    } @else {
+      <div class="grid" role="list">
+        @for (gif of gifs(); track gif.id) {
+          <button
+            type="button"
+            class="gif-btn"
+            role="listitem"
+            [attr.aria-label]="gif.title"
+            (click)="selectGif(gif)"
+          >
+            <img
+              class="gif-img"
+              [src]="gif.previewUrl"
+              [alt]="gif.title"
+              loading="lazy"
+              decoding="async"
+            />
+          </button>
+        }
+      </div>
+    }
+  </div>
+
+  <footer class="footer">
+    <span class="attribution">Powered by KLIPY</span>
+  </footer>
+</section>

@@ -6,12 +6,15 @@ const rootDir = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const envFile = resolve(rootDir, 'src/environments/environment.ts');
 const exampleFile = resolve(rootDir, 'src/environments/environment.example.ts');
 
-const hasEnvVars = Boolean(process.env.FIREBASE_API_KEY || process.env.API_BASE_URL);
+const hasEnvVars = Boolean(
+  process.env.FIREBASE_API_KEY || process.env.API_BASE_URL || process.env.KLIPY_API_KEY,
+);
 
 if (hasEnvVars) {
   const config = {
     apiBaseUrl: process.env.API_BASE_URL || 'http://localhost:8080/api/v1',
     useMockData: process.env.USE_MOCK_DATA === 'true',
+    klipyApiKey: process.env.KLIPY_API_KEY || '',
     firebase: {
       apiKey: process.env.FIREBASE_API_KEY || '',
       authDomain: process.env.FIREBASE_AUTH_DOMAIN || 'cychat-firebase.firebaseapp.com',
@@ -27,6 +30,7 @@ if (hasEnvVars) {
 export interface AppEnvironment {
   apiBaseUrl: string;
   useMockData: boolean;
+  klipyApiKey: string;
   firebase: FirebaseOptions;
 }
 

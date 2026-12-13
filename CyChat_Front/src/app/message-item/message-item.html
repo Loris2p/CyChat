@@ -33,14 +33,16 @@
           <button type="button" class="edit-cancel" (click)="cancelEdit()">Annuler</button>
         </div>
       </div>
+    } @else if (gifUrl(); as src) {
+      <img class="gif" [src]="src" alt="GIF" loading="lazy" decoding="async" />
     } @else {
       <p class="content">{{ message().content }}</p>
     }
   </div>
 
-  @if (!editing() && (isMe() || canDelete())) {
+  @if (!editing() && (canEdit() || canDelete())) {
     <div class="actions">
-      @if (isMe()) {
+      @if (canEdit()) {
         <button
           type="button"
           class="action-btn"

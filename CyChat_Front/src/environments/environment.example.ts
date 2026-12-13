@@ -3,12 +3,14 @@ import type { FirebaseOptions } from 'firebase/app';
 export interface AppEnvironment {
   apiBaseUrl: string;
   useMockData: boolean;
+  klipyApiKey: string;
   firebase: FirebaseOptions;
 }
 
 export const environment: AppEnvironment = {
   apiBaseUrl: 'http://localhost:8080/api/v1',
   useMockData: false,
+  klipyApiKey: '',
   firebase: {
     apiKey: '',
     authDomain: 'cychat-firebase.firebaseapp.com',
