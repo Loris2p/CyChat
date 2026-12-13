@@ -1,3 +1,11 @@
+@if (gifPickerOpen()) {
+  <gif-picker
+    class="gif-popover"
+    (selected)="onGifSelected($event)"
+    (closed)="closeGifPicker()"
+  />
+}
+
 <form (submit)="onSubmit($event)">
   <input
     type="text"
@@ -8,7 +16,18 @@
     [placeholder]="placeholder()"
     [disabled]="disabled()"
   />
-  <button type="submit" aria-label="Envoyer" [disabled]="!canSend()">
+  <button
+    type="button"
+    class="gif-toggle"
+    aria-label="Ouvrir le sélecteur de GIFs"
+    aria-haspopup="dialog"
+    [attr.aria-expanded]="gifPickerOpen()"
+    [disabled]="disabled()"
+    (click)="toggleGifPicker()"
+  >
+    <ng-icon name="heroGif" size="1.25rem" aria-hidden="true" />
+  </button>
+  <button type="submit" class="send-btn" aria-label="Envoyer" [disabled]="!canSend()">
     <ng-icon name="heroPaperAirplane" size="1.25rem" />
   </button>
 </form>

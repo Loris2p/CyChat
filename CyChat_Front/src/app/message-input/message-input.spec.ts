@@ -1,5 +1,7 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
+import { of } from 'rxjs';
 import { vi } from 'vitest';
+import { KlipyService } from '../core/gifs/klipy.service';
 import { MessageInput } from './message-input';
 
 describe('MessageInput', () => {
@@ -23,6 +25,26 @@ describe('MessageInput', () => {
   beforeEach(async () => {
     await TestBed.configureTestingModule({
       imports: [MessageInput],
+      providers: [
+        {
+          provide: KlipyService,
+          useValue: {
+            isConfigured: true,
+            getTrending: () =>
+              of([
+                {
+                  id: '1',
+                  title: 'Wave',
+                  previewUrl: 'https://static.klipy.com/ii/1/sm.webp',
+                  url: 'https://static.klipy.com/ii/1/md.gif',
+                  width: 200,
+                  height: 150,
+                },
+              ]),
+            search: () => of([]),
+          },
+        },
+      ],
     }).compileComponents();
 
     fixture = TestBed.createComponent(MessageInput);
@@ -90,5 +112,23 @@ describe('MessageInput', () => {
     fixture.detectChanges();
 
     expect(getInput().placeholder).toBe('Envoyer un message dans #general');
+  });
+
+  it('should open gif picker and emit selected gif URL', async () => {
+    const sent = vi.fn();
+    component.messageSent.subscribe(sent);
+
+    const gifToggle = fixture.nativeElement.querySelector('button.gif-toggle') as HTMLButtonElement;
+    gifToggle.click();
+    await fixture.whenStable();
+
+    const gifBtn = fixture.nativeElement.querySelector('button.gif-btn') as HTMLButtonElement;
+    expect(gifBtn).not.toBeNull();
+
+    gifBtn.click();
+    await fixture.whenStable();
+
+    expect(sent).toHaveBeenCalledWith('https://static.klipy.com/ii/1/md.gif');
+    expect(fixture.nativeElement.querySelector('gif-picker')).toBeNull();
   });
 });

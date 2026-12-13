@@ -1,5 +1,13 @@
 :host {
   display: block;
+  position: relative;
+}
+
+.gif-popover {
+  position: absolute;
+  bottom: calc(100% + var(--space-2));
+  right: 0;
+  z-index: 20;
 }
 
 form {
@@ -36,7 +44,37 @@ input::placeholder {
   color: var(--color-text-muted);
 }
 
-button {
+.gif-toggle {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 2rem;
+  height: 2rem;
+  padding: 0;
+  border: 0;
+  border-radius: var(--radius-m);
+  background: transparent;
+  color: var(--color-text-muted);
+  cursor: pointer;
+  transition: color 0.15s ease;
+}
+
+.gif-toggle:hover:not(:disabled),
+.gif-toggle[aria-expanded='true'] {
+  color: var(--color-accent);
+}
+
+.gif-toggle:focus-visible {
+  outline: 2px solid var(--color-focus-ring);
+  outline-offset: 2px;
+}
+
+.gif-toggle:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
+.send-btn {
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -53,17 +91,17 @@ button {
     transform 0.15s ease;
 }
 
-button:hover:not(:disabled) {
+.send-btn:hover:not(:disabled) {
   background: var(--color-accent-hover);
   transform: scale(1.04);
 }
 
-button:focus-visible {
+.send-btn:focus-visible {
   outline: 2px solid var(--color-focus-ring);
   outline-offset: 2px;
 }
 
-button:disabled {
+.send-btn:disabled {
   opacity: 0.45;
   cursor: not-allowed;
 }
