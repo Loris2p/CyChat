@@ -27,4 +27,18 @@ describe('HomePage', () => {
     const link = el.querySelector('a[href="/login"]');
     expect(link).toBeTruthy();
   });
+
+  it('should switch demo channel messages when clicking a channel button', async () => {
+    const el = fixture.nativeElement as HTMLElement;
+    const buttons = el.querySelectorAll<HTMLButtonElement>('.channel-btn');
+    expect(buttons.length).toBe(2);
+    expect(buttons[0].getAttribute('aria-pressed')).toBe('true');
+
+    buttons[1].click();
+    await fixture.whenStable();
+
+    expect(buttons[1].getAttribute('aria-pressed')).toBe('true');
+    expect(el.querySelector('.chat-channel')?.textContent).toContain('secret');
+    expect(el.querySelector('.preview-messages')?.textContent).toContain('Geoguessr ?');
+  });
 });

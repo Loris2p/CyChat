@@ -5,10 +5,80 @@
   </header>
 
   <main class="hero">
-    <h1>Bienvenue sur CyChat</h1>
-    <p class="subtitle">
-      Discutez en temps réel avec vos communautés dans des salons organisés.
-    </p>
-    <a class="primary" routerLink="/login">Se connecter</a>
+    <section class="hero-copy">
+      <h1>Bienvenue sur CyChat</h1>
+      <p class="subtitle">
+        Rejoignez vos serveurs, organisez vos discussions par salons et échangez en temps réel avec
+        toutes vos communautés.
+      </p>
+      <div class="actions">
+        <a class="primary" routerLink="/login">Se connecter</a>
+      </div>
+    </section>
+
+    <section class="preview" aria-label="Aperçu interactif de CyChat">
+      <div class="preview-topbar">
+        <span class="preview-server">CyChat · Communauté</span>
+        <span class="preview-status">
+          <span class="status-dot" aria-hidden="true"></span>
+          {{ activeChannel().onlineCount }} en ligne
+        </span>
+      </div>
+
+      <div class="preview-body">
+        <nav class="preview-channels" aria-label="Salons de démonstration">
+          <span class="channels-label">Salons</span>
+          <div class="channels-list">
+            @for (channel of channels; track channel.id) {
+              <button
+                type="button"
+                class="channel-btn"
+                [class.active]="channel.id === activeChannel().id"
+                [attr.aria-pressed]="channel.id === activeChannel().id"
+                (click)="selectChannel(channel.id)"
+              >
+                <span class="hash" aria-hidden="true">#</span>
+                {{ channel.name }}
+              </button>
+            }
+          </div>
+        </nav>
+
+        <div class="preview-chat">
+          <div class="chat-header">
+            <span class="chat-channel">
+              <span class="hash" aria-hidden="true">#</span>
+              {{ activeChannel().name }}
+            </span>
+            <span class="chat-description">{{ activeChannel().description }}</span>
+          </div>
+
+          <ul class="preview-messages" aria-live="polite">
+            @for (message of activeChannel().messages; track message.id) {
+              <li class="message">
+                <span
+                  class="avatar"
+                  aria-hidden="true"
+                  [style.background-color]="message.avatarColor"
+                >
+                  {{ message.initial }}
+                </span>
+                <div class="message-body">
+                  <div class="message-meta">
+                    <span class="author">{{ message.author }}</span>
+                    <span class="time">{{ message.time }}</span>
+                  </div>
+                  <p class="message-text">{{ message.text }}</p>
+                </div>
+              </li>
+            }
+          </ul>
+
+          <div class="preview-composer" aria-hidden="true">
+            Envoyer un message dans #{{ activeChannel().name }}…
+          </div>
+        </div>
+      </div>
+    </section>
   </main>
 </div>
