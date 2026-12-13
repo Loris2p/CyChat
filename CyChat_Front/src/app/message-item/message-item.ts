@@ -1,6 +1,7 @@
 import { Component, computed, input, output, signal } from '@angular/core';
 import { NgIcon, provideIcons } from '@ng-icons/core';
 import { heroPencilSquare, heroTrash } from '@ng-icons/heroicons/outline';
+import { isKlipyGifUrl } from '../core/gifs/klipy.service';
 import { Message, User } from '../core/models/chat.models';
 import { Avatar } from '../avatar/avatar';
 
@@ -49,6 +50,11 @@ export class MessageItem {
   protected readonly time = computed(() => formatTime(this.message().createdAt));
   protected readonly shortTime = computed(() => TIME_ONLY.format(new Date(this.message().createdAt)));
   protected readonly fullTime = computed(() => FULL.format(new Date(this.message().createdAt)));
+  protected readonly gifUrl = computed(() => {
+    const content = this.message().content.trim();
+    return isKlipyGifUrl(content) ? content : null;
+  });
+  protected readonly canEdit = computed(() => this.isMe() && !this.gifUrl());
 
   protected startEdit(): void {
     this.draft.set(this.message().content);
