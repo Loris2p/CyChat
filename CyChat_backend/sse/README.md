@@ -49,7 +49,7 @@ Les classes principales sont regroupées dans [`src/main/java/org/cychat/sse/`](
 | [`PresenceController`](src/main/java/org/cychat/sse/controller/PresenceController.java) | Renvoie la liste des utilisateurs en ligne |
 | [`RedisEventSubscriber`](src/main/java/org/cychat/sse/service/RedisEventSubscriber.java) | Souscrit au canal Redis, filtre par serveur et transforme les messages en `ServerSentEvent` |
 | [`PresenceService`](src/main/java/org/cychat/sse/service/PresenceService.java) | Gère les clés de présence dans Redis |
-| [`UserCommunityClient`](src/main/java/org/cychat/sse/service/UserCommunityClient.java) | Récupère les serveurs d'un utilisateur auprès du service User |
+| [`UserCommunityClient`](src/main/java/org/cychat/sse/service/UserCommunityClient.java) | Récupère l'UUID interne de l'utilisateur et la liste de ses serveurs auprès du service User |
 | [`BearerTokenFilter`](src/main/java/org/cychat/sse/security/BearerTokenFilter.java) | Vérifie la présence d'un jeton Bearer sur les routes publiques |
 
 ---
@@ -81,11 +81,9 @@ data: {"id":"...","channelId":"...","authorId":"...","content":"...","createdAt"
 : keepalive
 ```
 
-L'UUID utilisateur est lu depuis l'en-tête `X-User-Id`. Si cet en-tête est absent, le service utilise l'identifiant local de repli `00000000-0000-0000-0000-000000000001`. La gateway relaie le Bearer JWT, mais ne transmet pas encore cet UUID. Le filtre SSE vérifie seulement la forme de l'en-tête Bearer : il ne valide pas le JWT.
+À l'ouverture du flux, la passerelle valide le jeton Firebase et transmet l'en-tête `Authorization` à SSE. SSE appelle `GET /api/v1/users/me` auprès du service User avec ce jeton pour obtenir l'UUID interne de l'utilisateur.
 
-`X-User-Id` ne doit donc pas être considéré comme authentifié tant que la gateway ne l'injecte pas à partir d'une identité vérifiée et ne remplace pas toute valeur fournie par le client. Le repli local est destiné au développement et ne distingue pas les utilisateurs. Le jeton reste dans l'en-tête `Authorization`, jamais dans l'URL.
-
-À l'ouverture du flux, SSE récupère les identifiants des serveurs de l'utilisateur depuis le service User. Les événements Redis ne sont envoyés que si leur `serverId` fait partie de cette liste. Les événements `member.joined` et `member.left` concernant cet utilisateur mettent aussi la liste à jour pendant la connexion.
+SSE utilise cet UUID pour récupérer les identifiants des serveurs de l'utilisateur. Il filtre les événements Redis en fonction de cette liste. Les événements `member.joined` et `member.left` concernant cet utilisateur mettent aussi la liste à jour pendant la connexion.
 
 Plusieurs flux peuvent être ouverts pour le même utilisateur. Un compteur Redis est incrémenté pour chaque flux et décrémenté à sa fermeture; la présence n'est supprimée qu'à la fermeture du dernier flux. Le keepalive, envoyé toutes les 25 secondes, renouvelle la durée de vie du compteur et de la clé de présence.
 
@@ -151,7 +149,7 @@ Redis Pub/Sub ne conserve pas les messages : si un client est déconnecté, il n
 - `/api/v1/stream/`
 - `/api/v1/presence/`
 
-Il ne valide pas la signature ni les claims du JWT Firebase. En principe, la gateway valide le jeton avant de router la requête, mais l'UUID `X-User-Id` n'est pas encore injecté par celle-ci et reste falsifiable lorsqu'il vient directement du client. Ne placez jamais le jeton dans l'URL.
+La passerelle vérifie la signature et les claims du JWT Firebase sur ces routes. Le service User valide également le jeton quand SSE l'appelle pour résoudre l'identité de l'utilisateur à l'ouverture du flux. Transmettez le jeton dans l'en-tête `Authorization`.
 
 Sans token, la réponse est `401` au format `application/problem+json` :
 
@@ -174,7 +172,7 @@ Sans token, la réponse est `401` au format `application/problem+json` :
 | `REDIS_PORT` | `6379` | Port Redis |
 | `REDIS_PASSWORD` | vide | Mot de passe Redis |
 | `CYCHAT_REDIS_EVENTS_CHANNEL` | `cychat:events` | Canal Redis écouté; il doit correspondre à celui du producteur |
-| `USER_SERVICE_URL` | `http://localhost:8081` | URL du service User, utilisé pour lire les serveurs d'un utilisateur |
+| `USER_SERVICE_URL` | `http://localhost:8081` | URL du service User, utilisé pour récupérer l'UUID interne et les serveurs de l'utilisateur |
 | `FIREBASE_PROJECT_ID` | vide | Projet Firebase, non utilisé actuellement pour valider le JWT dans SSE |
 
 Configuration dans [`src/main/resources/application.properties`](src/main/resources/application.properties).
@@ -194,12 +192,19 @@ cd CyChat_backend/sse
 PORT=8082 ./mvnw spring-boot:run
 ```
 
-Tester rapidement l'ouverture SSE :
+Récupérez un jeton Firebase de test, puis renseignez `TOKEN` dans le terminal qui exécutera les commandes `curl`. [Obtenir un jeton de test](../gateway/README.md#vérification-rapide)
+
+```bash
+read -rsp 'Jeton Firebase : ' TOKEN
+printf '\n'
+```
+
+La commande suivante ouvre le flux SSE.
 
 ```bash
 curl -N \
   -H "Accept: text/event-stream" \
-  -H "Authorization: Bearer test-token" \
+  -H "Authorization: Bearer $TOKEN" \
   http://localhost:8082/api/v1/stream/events
 ```
 
@@ -207,7 +212,7 @@ Tester la présence :
 
 ```bash
 curl \
-  -H "Authorization: Bearer test-token" \
+  -H "Authorization: Bearer $TOKEN" \
   http://localhost:8082/api/v1/presence/servers/4ea27c70-7f5e-4ed3-b9cc-a0d8cb3ef7b5
 ```
 
@@ -245,7 +250,6 @@ docker run --rm -p 8082:8080 \
 
 ## Points d'attention actuels
 
-1. **Identité utilisateur** : SSE vérifie seulement la forme du Bearer. La gateway ne transmet pas encore un `X-User-Id` fiable; sans cet en-tête, SSE utilise le même UUID de repli local pour tous les utilisateurs.
-2. **Rejeu** : `Last-Event-ID` est accepté, mais n'est pas utilisé. Les identifiants SSE sont aléatoires et Redis Pub/Sub ne conserve pas les événements; il n'y a donc pas de rejeu après une déconnexion.
-3. **Dépendance au service User** : l'ouverture du flux et la consultation de présence nécessitent que le service User soit joignable. La consultation de présence fait un appel par utilisateur en ligne.
-4. **Événements publiés** : SSE ne peut transmettre que les événements reçus sur Redis. La disponibilité des types annoncés par le contrat dépend de leurs producteurs respectifs.
+1. **Rejeu** : `Last-Event-ID` est accepté, mais n'est pas utilisé. Les identifiants SSE sont aléatoires et Redis Pub/Sub ne conserve pas les événements; il n'y a donc pas de rejeu après une déconnexion.
+2. **Dépendance au service User** : l'ouverture du flux et la consultation de présence nécessitent que le service User soit joignable. La consultation de présence fait un appel par utilisateur en ligne.
+3. **Événements publiés** : SSE ne peut transmettre que les événements reçus sur Redis. La disponibilité des types annoncés par le contrat dépend de leurs producteurs respectifs.
