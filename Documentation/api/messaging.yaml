@@ -12,8 +12,9 @@ info:
     Avant d'accepter ou de servir un message, le service vérifie l'accès au salon auprès du service
     User & Community (`GET /internal/channels/{channelId}/members/{userId}`).
 
-    La diffusion de `message.created` via Redis après l'enregistrement est prévue.
-    La publication de cet événement reste à intégrer.
+    Le service Messaging publie les événements `message.created`, `message.updated`
+    et `message.deleted` via Redis Pub/Sub, sur le canal `cychat:events` par défaut.
+    Le service SSE relaie ces événements aux clients concernés.
 servers:
   - url: /api/v1
     description: Derrière la passerelle (Spring Cloud Gateway)
@@ -52,6 +53,8 @@ paths:
         '401': { $ref: '#/components/responses/Unauthorized' }
         '403': { $ref: '#/components/responses/Forbidden' }
         '404': { $ref: '#/components/responses/NotFound' }
+        '429': { $ref: '#/components/responses/TooManyRequests' }
+        '503': { $ref: '#/components/responses/ServiceUnavailable' }
     post:
       tags: [Messages]
       summary: Envoyer un message
@@ -73,6 +76,10 @@ paths:
       responses:
         '201':
           description: Message enregistré.
+          headers:
+            Location:
+              description: Chemin du message au format `/api/v1/messages/{messageId}`.
+              schema: { type: string, format: uri-reference }
           content:
             application/json:
               schema: { $ref: '#/components/schemas/Message' }
@@ -81,6 +88,7 @@ paths:
         '403': { $ref: '#/components/responses/Forbidden' }
         '404': { $ref: '#/components/responses/NotFound' }
         '429': { $ref: '#/components/responses/TooManyRequests' }
+        '503': { $ref: '#/components/responses/ServiceUnavailable' }
   /messages/{messageId}:
     parameters:
       - name: messageId
@@ -103,6 +111,7 @@ paths:
         '403': { $ref: '#/components/responses/Forbidden' }
         '404': { $ref: '#/components/responses/NotFound' }
         '429': { $ref: '#/components/responses/TooManyRequests' }
+        '503': { $ref: '#/components/responses/ServiceUnavailable' }
     patch:
       tags: [Messages]
       summary: Modifier le contenu d'un message
@@ -126,6 +135,7 @@ paths:
         '403': { $ref: '#/components/responses/Forbidden' }
         '404': { $ref: '#/components/responses/NotFound' }
         '429': { $ref: '#/components/responses/TooManyRequests' }
+        '503': { $ref: '#/components/responses/ServiceUnavailable' }
     delete:
       tags: [Messages]
       summary: Supprimer un message
@@ -138,6 +148,8 @@ paths:
         '401': { $ref: '#/components/responses/Unauthorized' }
         '403': { $ref: '#/components/responses/Forbidden' }
         '404': { $ref: '#/components/responses/NotFound' }
+        '429': { $ref: '#/components/responses/TooManyRequests' }
+        '503': { $ref: '#/components/responses/ServiceUnavailable' }
 
 components:
   securitySchemes:
@@ -178,6 +190,11 @@ components:
       headers:
         Retry-After:
           schema: { type: integer }
+      content:
+        application/problem+json:
+          schema: { $ref: '#/components/schemas/Problem' }
+    ServiceUnavailable:
+      description: API temporairement indisponible, par exemple si le service User & Community ne répond pas.
       content:
         application/problem+json:
           schema: { $ref: '#/components/schemas/Problem' }

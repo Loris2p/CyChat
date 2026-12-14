@@ -339,6 +339,10 @@ paths:
                 properties:
                   allowed: { type: boolean }
                   role: { $ref: '#/components/schemas/Role' }
+                  serverId:
+                    type: string
+                    format: uuid
+                    description: Identifiant du serveur du salon, renvoyé si l'accès est accordé.
         '404': { $ref: '#/components/responses/NotFound' }
 
   /internal/users/{userId}/servers:

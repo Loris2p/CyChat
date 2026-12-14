@@ -16,13 +16,13 @@ info:
 
     ```
 
-    Types d'événements : `message.created`, `message.deleted`, `channel.created`, `channel.updated`,
-    `channel.deleted`, `member.joined`, `member.left`, `presence.updated`. Chaque `data` est décrit
+    Types d'événements : `message.created`, `message.updated`, `message.deleted`, `channel.created`, `channel.updated`,
+    `channel.deleted`, `member.joined`, `member.left`, `member.role_changed`, `presence.updated`. Chaque `data` est décrit
     par un schéma de `components/schemas` portant le même nom.
 
     Contrat Redis Pub/Sub (entre les services producteurs et `cychat-sse`) :
     - Canal Redis : `cychat:events`
-    - Enveloppe JSON publiée après commit transactionnel :
+    - Enveloppe JSON publiée sur Redis :
       `{"event": "<type>", "serverId": "<uuid>", "data": { ... }}`
 
     Un commentaire (`: keepalive`) est envoyé toutes les 25 secondes pour garder la connexion ouverte.
@@ -138,6 +138,10 @@ components:
         authorId: { type: string, format: uuid }
         content: { type: string }
         createdAt: { type: string, format: date-time }
+    message.updated:
+      description: Message modifié. `content` contient le nouveau texte et `createdAt` conserve la date de création.
+      allOf:
+        - $ref: '#/components/schemas/message.created'
     message.deleted:
       type: object
       required: [id, channelId]
@@ -176,6 +180,14 @@ components:
       properties:
         serverId: { type: string, format: uuid }
         userId: { type: string, format: uuid }
+    member.role_changed:
+      type: object
+      description: Changement de rôle d'un membre du serveur.
+      required: [serverId, userId, role]
+      properties:
+        serverId: { type: string, format: uuid }
+        userId: { type: string, format: uuid }
+        role: { type: string, enum: [ADMIN, MEMBER] }
     presence.updated:
       type: object
       required: [userId, online]
