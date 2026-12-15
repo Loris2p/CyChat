@@ -25,11 +25,6 @@ L'architecture cible repose sur quatre briques applicatives :
 
 ## Conséquences
 
-- Messaging et Real-Time se mettent à l'échelle indépendamment du reste.
-- Chaque service sera sans état pour pouvoir être répliqué derrière la passerelle.
-
-## Conséquences
-
 - Messaging et Real-Time SSE peuvent être mis à l'échelle indépendamment selon leur charge respective.
 - La diffusion des événements en temps réel ne dépend pas directement du dimensionnement du service Messaging.
 - Chaque service est sans état pour pouvoir être répliqué derrière la passerelle.

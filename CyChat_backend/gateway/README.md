@@ -34,13 +34,13 @@ La gateway :
 - **route** vers les services en ne laissant passer que les routes listées ci-dessous;
 - **uniformise les erreurs** au format RFC 7807 et produit des journaux JSON en production.
 
-Elle ne possède aucune base de données et ne stocke rien.
+Elle ne possède aucune base de données métier. Les compteurs de limitation de débit sont stockés dans Redis.
 
 ---
 
 ## Routes exposées
 
-Les chemins ne sont pas réécrits : chaque service sert déjà le préfixe `/api/v1`. Tout chemin non listé reçoit un `404`, en particulier, les endpoints inter-services (`/internal/**`) ne sont **jamais** accessibles depuis l'extérieur.
+Les chemins ne sont pas réécrits : chaque service sert déjà le préfixe `/api/v1`. Les endpoints inter-services (`/internal/**`) ne sont pas exposés par la gateway.
 
 | Chemin | Méthodes | Service | Limite (requêtes/s, rafale) |
 |---|---|---|---|
@@ -65,12 +65,12 @@ La limitation est comptée **par utilisateur** ou, à défaut, par adresse IP. A
 
 - Toute requête sous `/api/v1/**` exige l'en-tête `Authorization: Bearer <jeton Firebase>`. Sans jeton valide, la gateway répond `401` sans solliciter le service.
 - Le jeton est vérifié avec les clés publiques de Google : signature, expiration, émetteur `https://securetoken.google.com/<FIREBASE_PROJECT_ID>` et audience égale à `FIREBASE_PROJECT_ID`. Aucun secret ni compte de service n'est nécessaire.
-- Le jeton est **transmis tel quel** aux services, qui le vérifient à leur tour. La correspondance entre l'identifiant Firebase et l'UUID interne de l'utilisateur est faite par le service User & Community.
+- Le jeton est **transmis tel quel** aux services. User et Messaging le valident à leur tour. SSE vérifie la forme de l'en-tête Bearer. La correspondance entre l'identifiant Firebase et l'UUID interne de l'utilisateur est faite par le service User & Community.
 - Les pré-vérifications CORS sont traitées par la gateway sans jeton. Origines autorisées : variable `CORS_ALLOWED_ORIGINS`.
 
 ### Format des erreurs
 
-Toutes les erreurs produites par la gateway sont en `application/problem+json` (RFC 7807) :
+La gateway utilise `application/problem+json` (RFC 7807) pour les exceptions qu'elle traite et les réponses d'erreur sans corps ni type de contenu.
 
 ```json
 {
@@ -91,7 +91,7 @@ Toutes les erreurs produites par la gateway sont en `application/problem+json` (
 | `429` | Limite de débit dépassée |
 | `503` / `504` | Service en aval indisponible ou trop lent |
 
-Les erreurs renvoyées par les services (par exemple `409`) passent telles quelles.
+Les erreurs déjà formatées par les services (par exemple `409`) passent telles quelles.
 
 ---
 
@@ -99,7 +99,7 @@ Les erreurs renvoyées par les services (par exemple `409`) passent telles quell
 
 | Endpoint | Accès | Contenu |
 |---|---|---|
-| `GET /actuator/health` | public | état de la gateway (`liveness`, `readiness`) |
+| `GET /actuator/health` | public | état de santé de la gateway |
 | `GET /actuator/prometheus` | public | métriques au format Prometheus |
 
 Tout le reste d'Actuator est bloqué. Avec le profil `prod`, les journaux sont écrits au format JSON, un objet par ligne.
