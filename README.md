@@ -13,13 +13,13 @@ Tous les services et add-ons Clever Cloud sont regroupés dans la console sous l
 | **User & Community** (`cychat-user`) | `CyChat_backend/user/` | Java 25, Spring Boot 4.2 (Web) / Docker | `cychat-pg-general` (BDD générale), `cychat-redis`, `cychat-config` |
 | **Messaging** (`cychat-messaging`) | `CyChat_backend/messaging/` | Java 25, Spring Boot 4.2 (Web) / Docker | `cychat-pg-messages` (BDD messages), `cychat-redis`, `cychat-config` |
 | **Real-Time SSE** (`cychat-sse`) | `CyChat_backend/sse/` | Java 25, Spring Boot 4.2 (WebFlux) / Docker | `cychat-redis`, `cychat-config` |
-| **AI Moderation** (`cychat-ai-moderation`) | `CyChat_backend/ai-moderation/` | Python 3.12, FastAPI / Docker | `cychat-redis`, `cychat-config` |
+| **AI Moderation** (`cychat-ai-moderation`, santé et métriques uniquement) | `CyChat_backend/ai-moderation/` | Python 3.12, FastAPI / Docker | `cychat-redis`, `cychat-config` |
 | **Prometheus** (`cychat-prometheus`) | `monitoring/prometheus/` | Prometheus / Docker (port `9090`) | — |
 | **Grafana** (`cychat-grafana`) | `monitoring/grafana/` | Grafana / Docker (port `3000`) | — |
 
 ### Isolation des données & communication
 - **Séparation stricte des bases PostgreSQL** ([ADR-0003](Documentation/ADR/0003-deux-bases-de-donnees.md), [ADR-0004](Documentation/ADR/0004-technologie-base-messages.md)) : seul `cychat-user` accède à la base générale (`cychat-pg-general`), et seul `cychat-messaging` accède à la base des messages (`cychat-pg-messages`). Les références croisées utilisent uniquement des UUID internes.
-- **Temps réel & événements** : l'add-on Redis unique (`cychat-redis`) assure à la fois **Redis Pub/Sub** (diffusion vers `cychat-sse`), **Redis Streams** (Event Broker asynchrone : `message.*`, `user.deleted`) et le rate limiting de la Gateway.
+- **Temps réel & événements** : l'add-on Redis unique (`cychat-redis`) assure la diffusion des événements vers `cychat-sse` via **Redis Pub/Sub**, le suivi de la présence et la limitation de débit de la Gateway.
 - **Configuration partagée** : l'add-on `cychat-config` (*Configuration Provider*) injecte les variables communes (`FIREBASE_PROJECT_ID`, `CORS_ALLOWED_ORIGINS`, `*_SERVICE_URL`) dans les microservices backend.
 
 ### Documentation d'architecture & contrats d'API
@@ -75,13 +75,15 @@ Ne committez **jamais** de fichier `.env`, de clé privée Firebase ni de `.clev
      uvicorn app.main:app --reload --port 8080 --env-file ../../.env
      ```
 
-> **Piège JDBC PostgreSQL sur Clever Cloud :** dans `application.properties`, ne passez jamais `${POSTGRESQL_ADDON_URI}` directement à `spring.datasource.url` (format non JDBC). Les 4 `application.properties` utilisent déjà les variables séparées (`*_HOST`, `*_PORT`, `*_DB`, `*_USER`, `*_PASSWORD`).
+> **Piège JDBC PostgreSQL sur Clever Cloud :** dans `application.properties`, ne passez jamais `${POSTGRESQL_ADDON_URI}` directement à `spring.datasource.url` (format non JDBC). Les services `user` et `messaging` utilisent déjà les variables séparées (`*_HOST`, `*_PORT`, `*_DB`, `*_USER`, `*_PASSWORD`).
 
 ### Lancer un service localement
 - **Frontend :**
   ```bash
   cd CyChat_Front
   npm ci
+  node scripts/generate-env.mjs
+  # Renseignez firebase.apiKey dans src/environments/environment.ts si nécessaire.
   npm start
   ```
 - **Microservice Java (`gateway`, `user`, `messaging`, `sse`) :**
@@ -119,7 +121,9 @@ gh workflow run deploy.yml -f target=all
 
 ### En local avec Docker Compose
 
-À la racine du dépôt, créez `.env` à partir du modèle si nécessaire (`cp .env.example .env`), puis renseignez les variables nécessaires aux services locaux. Lancez ensuite toute la stack, y compris Prometheus et Grafana :
+À la racine du dépôt, créez `.env` à partir du modèle si nécessaire (`cp .env.example .env`). Renseignez `FIREBASE_PROJECT_ID` et les paramètres des deux bases. Pour le profil `local-infra`, utilisez `PG_GENERAL_HOST=postgres-general` et `PG_MESSAGES_HOST=postgres-messages` (port `5432` pour les deux), ainsi que `REDIS_HOST=redis` et `REDIS_PORT=6379`, sans mot de passe Redis.
+
+La commande suivante lance les quatre services Java, les deux bases PostgreSQL, Redis, Prometheus et Grafana.
 
 ```bash
 docker compose --profile local-infra up --build
