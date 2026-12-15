@@ -64,9 +64,11 @@ paths:
           in: header
           required: false
           description: |
-            Identifiant fourni par le client pour éviter un doublon si l'envoi est répété après un échec
-            réseau. Optionnel. Une répétition avec le contenu d'origine renvoie le message existant,
-            y compris son contenu actuel s'il a été modifié. Une réutilisation avec un autre contenu est rejetée.
+            Le service accepte cet en-tête facultatif. Le frontend CyChat ne l'envoie pas encore.
+            Sans clé, une nouvelle tentative peut créer un doublon.
+            Pour un même auteur et un même salon, réutiliser la clé avec le texte d'origine
+            renvoie le message existant dans sa version actuelle. Réutiliser la clé avec
+            un texte différent du texte d'origine entraîne une réponse `400`.
           schema: { type: string, maxLength: 64 }
       requestBody:
         required: true

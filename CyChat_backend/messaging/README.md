@@ -64,7 +64,13 @@ erDiagram
 
 Pour charger les messages plus anciens, transmettez le `nextCursor` de la page précédente dans le paramètre `before`. Une valeur `null` indique la fin de l'historique.
 
-Le `POST` accepte un en-tête facultatif `Idempotency-Key`. Pour réessayer un envoi après une erreur réseau, réutilisez la même clé et le texte d'origine. Pour un même auteur et un même salon, cette répétition renvoie le message existant, avec son texte actuel s'il a été modifié. Réutiliser la clé avec un autre texte renvoie `400`. [Contrat de création](../../Documentation/api/messaging.yaml)
+### Idempotence de l'envoi des messages
+
+**Le backend prend en charge l'en-tête facultatif `Idempotency-Key`. Son intégration côté frontend est reportée.** Le frontend CyChat envoie actuellement les messages sans cette clé. Si le serveur enregistre un message mais que la réponse se perd, une nouvelle tentative peut donc créer un doublon.
+
+Pour utiliser cette protection, le client génère une clé par nouvel envoi et réutilise la même clé avec le texte d'origine en cas de nouvelle tentative. Pour un même auteur et un même salon, le service renvoie alors le message existant dans sa version actuelle. Si le texte envoyé diffère du texte d'origine, le service renvoie `400`.
+
+Lors de la première modification du texte d'un message créé avec une clé, le service conserve une empreinte SHA-256 du texte d'origine dans `idempotency_content_hash`. Il peut ainsi reconnaître la requête initiale même après plusieurs modifications. [Contrat de création](../../Documentation/api/messaging.yaml)
 
 ### Observabilité
 
