@@ -79,8 +79,8 @@ erDiagram
 | Domaine | Méthode & Route | Description |
 |---|---|---|
 | **Users** | `GET /api/v1/users/me` | Profil courant (création automatique au premier appel) |
-| **Users** | `PATCH /api/v1/users/me` | Modifier son pseudo (`3..32`, `^[A-Za-z0-9_.-]+$`) ou son `avatarUrl` |
-| **Users** | `GET /api/v1/users?ids=...` | Résolution batch de profils (50 UUID max, ignore les inconnus) |
+| **Users** | `PATCH /api/v1/users/me` | Modifier son pseudo (`3..32`, `^[A-Za-z0-9_.-]+$`) ou son avatar (URL HTTP ou HTTPS, 2 048 caractères max). Une chaîne vide supprime l'avatar, `null` conserve sa valeur |
+| **Users** | `GET /api/v1/users?ids=...` | Résolution batch de profils (1 à 50 UUID, ignore les inconnus) |
 | **Servers** | `GET /api/v1/servers` | Lister mes serveurs avec `myRole` |
 | **Servers** | `POST /api/v1/servers` | Créer un serveur (créateur `ADMIN` + salon `general` + code d'invitation) |
 | **Servers** | `POST /api/v1/servers/join` | Rejoindre un serveur par `inviteCode` (idempotent) |
@@ -96,7 +96,7 @@ erDiagram
 
 | Méthode & Route | Consommateur | Description |
 |---|---|---|
-| `GET /internal/channels/{channelId}/members/{userId}` | `cychat-messaging` | Renvoie `{ allowed, role }` pour un salon existant, ou `404` si le salon est introuvable |
+| `GET /internal/channels/{channelId}/members/{userId}` | `cychat-messaging` | Renvoie `{ allowed: true, role, serverId }` pour un membre, `{ allowed: false }` pour un non-membre et `404` si le salon est introuvable |
 | `GET /internal/users/{userId}/servers` | `cychat-sse` | Liste les UUID des serveurs dont l'utilisateur est membre |
 
 ### Observabilité (public)
@@ -106,6 +106,7 @@ erDiagram
 ---
 
 ## Sécurité & Erreurs
+- La passerelle limite les appels publics au service User à 20 requêtes par seconde et par utilisateur, avec une capacité de 40 requêtes en rafale. Elle renvoie `429` en cas de dépassement.
 - **JWT Firebase :** validation stateless via JWKS, émetteur `https://securetoken.google.com/${FIREBASE_PROJECT_ID}` et audience `aud == ${FIREBASE_PROJECT_ID}`.
 - **Erreurs RFC 7807 :** toutes les erreurs métier (`400`, `403`, `404`, `409`) et de validation (`@Valid`) retournent `application/problem+json` (`ProblemDetail`).
 
@@ -120,7 +121,7 @@ Publiés **après commit transactionnel** (`@TransactionalEventListener(AFTER_CO
 }
 ```
 
-Événements émis : `channel.created`, `channel.updated`, `channel.deleted`, `member.joined`, `member.left` (schémas dans [`Documentation/api/realtime.yaml`](../../Documentation/api/realtime.yaml)).
+Événements émis : `channel.created`, `channel.updated`, `channel.deleted`, `member.joined`, `member.left`, `member.role_changed` (schémas dans [`Documentation/api/realtime.yaml`](../../Documentation/api/realtime.yaml)).
 
 ---
 

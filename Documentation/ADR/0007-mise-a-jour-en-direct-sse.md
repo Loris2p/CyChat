@@ -28,21 +28,20 @@ nouveaux messages quand plusieurs instances du service tournent.
 
 ## Décision
 
-SSE, avec un flux par utilisateur, servi par un service WebFlux. Redis Pub/Sub
+Le service WebFlux permet à un même utilisateur d'ouvrir plusieurs flux SSE
+simultanés. Redis Pub/Sub
 assure la diffusion entre plusieurs instances (« fan-out multi-pod »), un
 battement de cœur (heartbeat) de 25 secondes maintient la connexion.
 
 ## Conséquences
 
-- **Authentification du flux** : le navigateur ne peut pas envoyer d'en-tête
-  `Authorization` avec l'API `EventSource`. À choisir : bibliothèque SSE basée
-  sur `fetch`, ou ticket à usage unique de courte durée obtenu en REST. Éviter
-  le jeton dans l'URL.
+- **Authentification du flux** : le client ouvre le flux avec `fetch` pour
+  transmettre le jeton Firebase dans l'en-tête `Authorization: Bearer <jeton>`.
 - **Redis Pub/Sub ne conserve rien** : un client déconnecté rate les messages
   envoyés entre-temps. C'est acceptable car l'historique est en base, à la
   reconnexion, le front se resynchronise.
-- **Présence** : un utilisateur est considéré en ligne tant que son flux est
-  ouvert, avec une clé Redis qui expire.
+- **Présence** : un utilisateur est considéré en ligne tant qu'au moins un
+  de ses flux est ouvert, avec une clé Redis qui expire.
 - Redis sert aussi à la limitation de débit de la passerelle.
 - Passage à WebSocket documenté comme évolution (saisie en cours, besoins
   bidirectionnels).

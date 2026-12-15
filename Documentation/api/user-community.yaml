@@ -34,6 +34,7 @@ paths:
             application/json:
               schema: { $ref: '#/components/schemas/User' }
         '401': { $ref: '#/components/responses/Unauthorized' }
+        '429': { $ref: '#/components/responses/TooManyRequests' }
     patch:
       tags: [Users]
       summary: Modifier mon pseudo ou mon avatar
@@ -52,6 +53,7 @@ paths:
         '400': { $ref: '#/components/responses/ValidationError' }
         '401': { $ref: '#/components/responses/Unauthorized' }
         '409': { $ref: '#/components/responses/Conflict' }
+        '429': { $ref: '#/components/responses/TooManyRequests' }
   /users:
     get:
       tags: [Users]
@@ -68,6 +70,7 @@ paths:
           schema:
             type: array
             items: { type: string, format: uuid }
+            minItems: 1
             maxItems: 50
           style: form
           explode: false
@@ -81,6 +84,7 @@ paths:
                 items: { $ref: '#/components/schemas/User' }
         '400': { $ref: '#/components/responses/ValidationError' }
         '401': { $ref: '#/components/responses/Unauthorized' }
+        '429': { $ref: '#/components/responses/TooManyRequests' }
 
   /servers:
     get:
@@ -96,6 +100,7 @@ paths:
                 type: array
                 items: { $ref: '#/components/schemas/Server' }
         '401': { $ref: '#/components/responses/Unauthorized' }
+        '429': { $ref: '#/components/responses/TooManyRequests' }
     post:
       tags: [Servers]
       summary: Créer un serveur
@@ -115,6 +120,7 @@ paths:
               schema: { $ref: '#/components/schemas/Server' }
         '400': { $ref: '#/components/responses/ValidationError' }
         '401': { $ref: '#/components/responses/Unauthorized' }
+        '429': { $ref: '#/components/responses/TooManyRequests' }
   /servers/join:
     post:
       tags: [Servers]
@@ -132,8 +138,10 @@ paths:
           content:
             application/json:
               schema: { $ref: '#/components/schemas/Server' }
+        '400': { $ref: '#/components/responses/ValidationError' }
         '401': { $ref: '#/components/responses/Unauthorized' }
         '404': { $ref: '#/components/responses/NotFound' }
+        '429': { $ref: '#/components/responses/TooManyRequests' }
   /servers/{serverId}:
     parameters:
       - $ref: '#/components/parameters/ServerId'
@@ -150,6 +158,7 @@ paths:
         '401': { $ref: '#/components/responses/Unauthorized' }
         '403': { $ref: '#/components/responses/Forbidden' }
         '404': { $ref: '#/components/responses/NotFound' }
+        '429': { $ref: '#/components/responses/TooManyRequests' }
   /servers/{serverId}/leave:
     parameters:
       - $ref: '#/components/parameters/ServerId'
@@ -163,6 +172,7 @@ paths:
         '401': { $ref: '#/components/responses/Unauthorized' }
         '404': { $ref: '#/components/responses/NotFound' }
         '409': { $ref: '#/components/responses/Conflict' }
+        '429': { $ref: '#/components/responses/TooManyRequests' }
   /servers/{serverId}/invite:
     parameters:
       - $ref: '#/components/parameters/ServerId'
@@ -179,6 +189,7 @@ paths:
         '401': { $ref: '#/components/responses/Unauthorized' }
         '403': { $ref: '#/components/responses/Forbidden' }
         '404': { $ref: '#/components/responses/NotFound' }
+        '429': { $ref: '#/components/responses/TooManyRequests' }
     post:
       tags: [Servers]
       summary: Régénérer le code d'invitation (administrateur)
@@ -192,6 +203,7 @@ paths:
         '401': { $ref: '#/components/responses/Unauthorized' }
         '403': { $ref: '#/components/responses/Forbidden' }
         '404': { $ref: '#/components/responses/NotFound' }
+        '429': { $ref: '#/components/responses/TooManyRequests' }
 
   /servers/{serverId}/channels:
     parameters:
@@ -211,6 +223,7 @@ paths:
         '401': { $ref: '#/components/responses/Unauthorized' }
         '403': { $ref: '#/components/responses/Forbidden' }
         '404': { $ref: '#/components/responses/NotFound' }
+        '429': { $ref: '#/components/responses/TooManyRequests' }
     post:
       tags: [Channels]
       summary: Créer un salon (administrateur)
@@ -229,7 +242,9 @@ paths:
         '400': { $ref: '#/components/responses/ValidationError' }
         '401': { $ref: '#/components/responses/Unauthorized' }
         '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
         '409': { $ref: '#/components/responses/Conflict' }
+        '429': { $ref: '#/components/responses/TooManyRequests' }
   /channels/{channelId}:
     parameters:
       - $ref: '#/components/parameters/ChannelId'
@@ -253,6 +268,7 @@ paths:
         '403': { $ref: '#/components/responses/Forbidden' }
         '404': { $ref: '#/components/responses/NotFound' }
         '409': { $ref: '#/components/responses/Conflict' }
+        '429': { $ref: '#/components/responses/TooManyRequests' }
     delete:
       tags: [Channels]
       summary: Supprimer un salon (administrateur)
@@ -262,6 +278,7 @@ paths:
         '401': { $ref: '#/components/responses/Unauthorized' }
         '403': { $ref: '#/components/responses/Forbidden' }
         '404': { $ref: '#/components/responses/NotFound' }
+        '429': { $ref: '#/components/responses/TooManyRequests' }
 
   /servers/{serverId}/members:
     parameters:
@@ -281,6 +298,7 @@ paths:
         '401': { $ref: '#/components/responses/Unauthorized' }
         '403': { $ref: '#/components/responses/Forbidden' }
         '404': { $ref: '#/components/responses/NotFound' }
+        '429': { $ref: '#/components/responses/TooManyRequests' }
   /servers/{serverId}/members/{userId}:
     parameters:
       - $ref: '#/components/parameters/ServerId'
@@ -300,10 +318,12 @@ paths:
           content:
             application/json:
               schema: { $ref: '#/components/schemas/Member' }
+        '400': { $ref: '#/components/responses/ValidationError' }
         '401': { $ref: '#/components/responses/Unauthorized' }
         '403': { $ref: '#/components/responses/Forbidden' }
         '404': { $ref: '#/components/responses/NotFound' }
         '409': { $ref: '#/components/responses/Conflict' }
+        '429': { $ref: '#/components/responses/TooManyRequests' }
     delete:
       tags: [Members]
       summary: Retirer un membre (administrateur)
@@ -314,6 +334,7 @@ paths:
         '403': { $ref: '#/components/responses/Forbidden' }
         '404': { $ref: '#/components/responses/NotFound' }
         '409': { $ref: '#/components/responses/Conflict' }
+        '429': { $ref: '#/components/responses/TooManyRequests' }
 
   /internal/channels/{channelId}/members/{userId}:
     parameters:
@@ -321,11 +342,14 @@ paths:
       - $ref: '#/components/parameters/UserId'
     get:
       tags: [Internal]
+      servers:
+        - url: /
+          description: Racine du service User & Community, appelée directement sans passerelle.
       summary: Un utilisateur a-t-il accès à ce salon ?
       description: |
-        Utilisé par le service de messages avant d'accepter ou de servir des messages.
-        Option retenue dans ce brouillon : appel synchrone. L'alternative (copie locale des
-        appartenances alimentée par événements) reste à trancher (ADR-0008).
+        Messaging appelle cette route de façon synchrone pour vérifier l'accès au salon.
+        Si l'utilisateur est membre, la réponse contient `allowed: true`, `role` et `serverId`.
+        Sinon, elle contient uniquement `allowed: false`. Un salon introuvable produit une erreur 404.
       operationId: checkChannelAccess
       security: []
       responses:
@@ -350,10 +374,13 @@ paths:
       - $ref: '#/components/parameters/UserId'
     get:
       tags: [Internal]
+      servers:
+        - url: /
+          description: Racine du service User & Community, appelée directement sans passerelle.
       summary: Identifiants des serveurs dont un utilisateur est membre
       description: |
         Utilisé par le service Real-Time (SSE) pour filtrer les événements temps réel
-        et évaluer l'accès à la présence par serveur.
+        et identifier les utilisateurs en ligne qui appartiennent au serveur demandé.
       operationId: listUserServerIds
       security: []
       responses:
@@ -389,6 +416,12 @@ components:
       required: true
       schema: { type: string, format: uuid }
   responses:
+    TooManyRequests:
+      description: Limite de débit de la passerelle dépassée.
+      headers:
+        X-RateLimit-Remaining:
+          description: Nombre de requêtes encore disponibles.
+          schema: { type: integer }
     ValidationError:
       description: Requête invalide.
       content:
@@ -453,8 +486,11 @@ components:
           pattern: '^[A-Za-z0-9_.-]+$'
         avatarUrl:
           type: string
-          format: uri
+          maxLength: 2048
           nullable: true
+          description: |
+            Une URL HTTP ou HTTPS remplace l'avatar. Une chaîne vide ou composée
+            d'espaces le supprime. Une valeur nulle ou un champ absent le laisse inchangé.
     Server:
       type: object
       required: [id, name, myRole, createdAt]
@@ -467,12 +503,12 @@ components:
       type: object
       required: [name]
       properties:
-        name: { type: string, minLength: 1, maxLength: 50 }
+        name: { type: string, minLength: 1, maxLength: 50, pattern: '\S' }
     JoinRequest:
       type: object
       required: [inviteCode]
       properties:
-        inviteCode: { type: string }
+        inviteCode: { type: string, pattern: '\S' }
     Invite:
       type: object
       required: [code]
@@ -494,6 +530,7 @@ components:
           type: string
           minLength: 1
           maxLength: 50
+          pattern: '\S'
           description: Unique dans le serveur.
     Member:
       type: object
