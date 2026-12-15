@@ -6,16 +6,16 @@ Application de communication temps réel de type Discord construite en architect
 
 Tous les services et add-ons Clever Cloud sont regroupés dans la console sous le tag `project:cychat`.
 
-| Composant | Dossier | Technologie / Runtime Clever Cloud | Add-ons liés |
-|---|---|---|---|
-| **Front-End** (`cychat-front`) | `CyChat_Front/` | Angular 22 / Static | — |
-| **API Gateway** (`cychat-gateway`) | `CyChat_backend/gateway/` | Java 25, Spring Boot 4.2 (WebFlux) / Docker | `cychat-redis`, `cychat-config` |
-| **User & Community** (`cychat-user`) | `CyChat_backend/user/` | Java 25, Spring Boot 4.2 (Web) / Docker | `cychat-pg-general` (BDD générale), `cychat-redis`, `cychat-config` |
-| **Messaging** (`cychat-messaging`) | `CyChat_backend/messaging/` | Java 25, Spring Boot 4.2 (Web) / Docker | `cychat-pg-messages` (BDD messages), `cychat-redis`, `cychat-config` |
-| **Real-Time SSE** (`cychat-sse`) | `CyChat_backend/sse/` | Java 25, Spring Boot 4.2 (WebFlux) / Docker | `cychat-redis`, `cychat-config` |
-| **AI Moderation** (`cychat-ai-moderation`, santé et métriques uniquement) | `CyChat_backend/ai-moderation/` | Python 3.12, FastAPI / Docker | `cychat-redis`, `cychat-config` |
-| **Prometheus** (`cychat-prometheus`) | `monitoring/prometheus/` | Prometheus / Docker (port `9090`) | — |
-| **Grafana** (`cychat-grafana`) | `monitoring/grafana/` | Grafana / Docker (port `3000`) | — |
+| Composant | Dossier | Technologie / Runtime Clever Cloud | URL Clever Cloud | Add-ons liés |
+|---|---|---|---|---|
+| **Front-End** (`cychat-front`) | `CyChat_Front/` | Angular 22 / Static | [cychat-front](https://app-131e4df5-0d18-40b2-9f35-41313bd2fd3a.cleverapps.io) | — |
+| **API Gateway** (`cychat-gateway`) | `CyChat_backend/gateway/` | Java 25, Spring Boot 4.2 (WebFlux) / Docker | [cychat-gateway](https://app-7a32ea9e-28aa-4aa3-b1cf-b3c6b219c2ce.cleverapps.io) | `cychat-redis`, `cychat-config` |
+| **User & Community** (`cychat-user`) | `CyChat_backend/user/` | Java 25, Spring Boot 4.2 (Web) / Docker | [cychat-user](https://app-6aed67e8-1987-4108-82ad-4f8ca78bc0e7.cleverapps.io) | `cychat-pg-general` (BDD générale), `cychat-redis`, `cychat-config` |
+| **Messaging** (`cychat-messaging`) | `CyChat_backend/messaging/` | Java 25, Spring Boot 4.2 (Web) / Docker | [cychat-messaging](https://app-a081fcae-1de9-4cd9-8f07-f9c1756569e5.cleverapps.io) | `cychat-pg-messages` (BDD messages), `cychat-redis`, `cychat-config` |
+| **Real-Time SSE** (`cychat-sse`) | `CyChat_backend/sse/` | Java 25, Spring Boot 4.2 (WebFlux) / Docker | [cychat-sse](https://app-a29ba2e2-74a7-4ee0-9abe-d4d8ad49252d.cleverapps.io) | `cychat-redis`, `cychat-config` |
+| **AI Moderation** (`cychat-ai-moderation`, santé et métriques uniquement) | `CyChat_backend/ai-moderation/` | Python 3.12, FastAPI / Docker | [cychat-ai-moderation](https://app-a54d6249-6fca-4b78-aca2-5cb7fe936a08.cleverapps.io) | `cychat-redis`, `cychat-config` |
+| **Prometheus** (`cychat-prometheus`) | `monitoring/prometheus/` | Prometheus / Docker (port `9090`) | [cychat-prometheus](https://app-ee8a8334-b612-456e-b6df-f26984545342.cleverapps.io) | — |
+| **Grafana** (`cychat-grafana`) | `monitoring/grafana/` | Grafana / Docker (port `3000`) | [cychat-grafana](https://app-05d3d035-c1d1-4d5f-906e-0f49d5b02ac5.cleverapps.io) | — |
 
 ### Isolation des données & communication
 - **Séparation stricte des bases PostgreSQL** ([ADR-0003](Documentation/ADR/0003-deux-bases-de-donnees.md), [ADR-0004](Documentation/ADR/0004-technologie-base-messages.md)) : seul `cychat-user` accède à la base générale (`cychat-pg-general`), et seul `cychat-messaging` accède à la base des messages (`cychat-pg-messages`). Les références croisées utilisent uniquement des UUID internes.
@@ -133,5 +133,5 @@ Prometheus est accessible sur [http://localhost:9090](http://localhost:9090) et 
 
 ### En production sur Clever Cloud
 
-- **`cychat-prometheus`** collecte automatiquement les 5 microservices en HTTPS selon [`monitoring/prometheus/prometheus.yml`](monitoring/prometheus/prometheus.yml).
-- **`cychat-grafana`** charge automatiquement la datasource Prometheus au démarrage via [`monitoring/grafana/provisioning/datasources/prometheus.yml`](monitoring/grafana/provisioning/datasources/prometheus.yml) et la variable `PROMETHEUS_URL`.
+- **[`cychat-prometheus`](https://app-ee8a8334-b612-456e-b6df-f26984545342.cleverapps.io)** collecte automatiquement les 5 microservices en HTTPS selon [`monitoring/prometheus/prometheus.yml`](monitoring/prometheus/prometheus.yml).
+- **[`cychat-grafana`](https://app-05d3d035-c1d1-4d5f-906e-0f49d5b02ac5.cleverapps.io)** charge automatiquement la datasource Prometheus au démarrage via [`monitoring/grafana/provisioning/datasources/prometheus.yml`](monitoring/grafana/provisioning/datasources/prometheus.yml) et la variable `PROMETHEUS_URL`.
