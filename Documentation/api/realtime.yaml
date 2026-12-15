@@ -3,8 +3,8 @@ info:
   title: CY Chat - Real-Time (SSE) API
   version: 0.1.0
   description: |
-    Flux d'événements en direct et présence. Un flux par utilisateur connecté, tous
-    serveurs confondus. Redis Pub/Sub assure la diffusion entre plusieurs instances. L'envoi de
+    Flux d'événements en direct et présence. Chaque flux couvre les serveurs de l'utilisateur.
+    Un même utilisateur peut ouvrir plusieurs flux. Redis Pub/Sub assure la diffusion entre plusieurs instances. L'envoi de
     messages reste en REST.
 
     Format d'un événement SSE :
@@ -25,11 +25,11 @@ info:
     - Enveloppe JSON publiée sur Redis :
       `{"event": "<type>", "serverId": "<uuid>", "data": { ... }}`
 
-    Un commentaire (`: keepalive`) est envoyé toutes les 25 secondes pour garder la connexion ouverte.
+    Le flux commence par un commentaire `connected`, puis envoie un commentaire `keepalive` toutes les 25 secondes.
 
     Reconnexion : Redis Pub/Sub ne conserve rien. Après une coupure, le client se reconnecte puis
     récupère l'historique manqué avec `GET /channels/{channelId}/messages`.
-    L'en-tête `Last-Event-ID` est accepté, mais n'est pas garanti de permettre un rejeu.
+    Le service accepte `Last-Event-ID` et ignore sa valeur. Aucun événement manqué n'est rejoué.
 servers:
   - url: /api/v1
     description: Derrière la passerelle (Spring Cloud Gateway)
@@ -45,8 +45,10 @@ paths:
       tags: [Stream]
       summary: Ouvrir le flux d'événements de l'utilisateur
       description: |
-        L'utilisateur est considéré en ligne tant que ce flux est ouvert (clé Redis avec expiration,
-        renouvelée par le battement de cœur).
+        SSE récupère les serveurs de l'utilisateur auprès du service User et filtre les événements
+        selon le `serverId` de leur enveloppe Redis. Les événements `member.joined` et `member.left`
+        concernant cet utilisateur actualisent la liste pendant la connexion.
+        Le premier flux ouvert marque l'utilisateur en ligne. La fermeture du dernier le marque hors ligne.
       operationId: openEventStream
       parameters:
         - name: Last-Event-ID
@@ -73,9 +75,11 @@ paths:
       tags: [Presence]
       summary: Utilisateurs en ligne d'un serveur
       description: |
-        État initial du panneau « en ligne / hors ligne » ; les changements suivants arrivent par
-        les événements `presence.updated`. Les membres hors ligne se déduisent de la liste des
-        membres du service User & Community.
+        Le service renvoie les membres du serveur actuellement en ligne. Les événements
+        `presence.updated` permettent de suivre les changements après cette lecture.
+
+        La passerelle authentifie le demandeur. Le filtre d'appartenance au serveur
+        s'applique uniquement aux utilisateurs en ligne renvoyés dans `onlineUserIds`.
       operationId: getServerPresence
       responses:
         '200':
@@ -84,7 +88,7 @@ paths:
             application/json:
               schema: { $ref: '#/components/schemas/Presence' }
         '401': { $ref: '#/components/responses/Unauthorized' }
-        '403': { $ref: '#/components/responses/Forbidden' }
+        '429': { $ref: '#/components/responses/TooManyRequests' }
 
 components:
   securitySchemes:
@@ -99,16 +103,12 @@ components:
       content:
         application/problem+json:
           schema: { $ref: '#/components/schemas/Problem' }
-    Forbidden:
-      description: L'utilisateur n'est pas membre du serveur.
-      content:
-        application/problem+json:
-          schema: { $ref: '#/components/schemas/Problem' }
     TooManyRequests:
-      description: Trop de connexions ouvertes pour cet utilisateur.
-      content:
-        application/problem+json:
-          schema: { $ref: '#/components/schemas/Problem' }
+      description: La passerelle a refusé la requête car la limite de débit des routes temps réel est dépassée.
+      headers:
+        X-RateLimit-Remaining:
+          description: Nombre de requêtes encore disponibles.
+          schema: { type: integer }
   schemas:
     Problem:
       type: object
@@ -190,6 +190,7 @@ components:
         role: { type: string, enum: [ADMIN, MEMBER] }
     presence.updated:
       type: object
+      description: Le service publie cet événement pour chaque serveur du membre à l'ouverture du premier flux et à la fermeture du dernier.
       required: [userId, online]
       properties:
         userId: { type: string, format: uuid }

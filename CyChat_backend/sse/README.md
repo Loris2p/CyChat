@@ -58,6 +58,8 @@ Les classes principales sont regroupées dans [`src/main/java/org/cychat/sse/`](
 
 Toutes les routes ci-dessous attendent `Authorization: Bearer <token>`.
 
+La [passerelle](../gateway/src/main/resources/application.yml) applique une limite commune aux ouvertures de flux et aux consultations de présence de chaque utilisateur (2 requêtes par seconde, avec une capacité de 5 en rafale). Elle répond `429` en cas de dépassement. Les événements reçus sur un flux déjà ouvert ne consomment pas ce quota.
+
 ### Ouvrir le flux d'événements
 
 ```http
@@ -66,7 +68,7 @@ Accept: text/event-stream
 Authorization: Bearer <jwt>
 ```
 
-Cette route retourne un flux HTTP WebFlux avec deux sortes de données :
+Le flux HTTP commence par un commentaire `connected`. Il transporte ensuite deux sortes de données :
 
 - les messages publiés sur Redis, convertis en événements SSE ;
 - un commentaire `keepalive` toutes les 25 secondes pour éviter qu'une infrastructure réseau ferme la connexion.
@@ -85,7 +87,7 @@ data: {"id":"...","channelId":"...","authorId":"...","content":"...","createdAt"
 
 SSE utilise cet UUID pour récupérer les identifiants des serveurs de l'utilisateur. Il filtre les événements Redis en fonction de cette liste. Les événements `member.joined` et `member.left` concernant cet utilisateur mettent aussi la liste à jour pendant la connexion.
 
-Plusieurs flux peuvent être ouverts pour le même utilisateur. Un compteur Redis est incrémenté pour chaque flux et décrémenté à sa fermeture; la présence n'est supprimée qu'à la fermeture du dernier flux. Le keepalive, envoyé toutes les 25 secondes, renouvelle la durée de vie du compteur et de la clé de présence.
+Un utilisateur peut ouvrir plusieurs flux, par exemple dans deux onglets. SSE publie `presence.updated` pour chaque serveur de l'utilisateur à l'ouverture du premier flux (`online: true`) et à la fermeture du dernier (`online: false`). Fermer un seul des deux onglets laisse l'utilisateur en ligne.
 
 ### Consulter la présence d'un serveur
 
@@ -102,6 +104,8 @@ Réponse JSON :
   "onlineUserIds": []
 }
 ```
+
+La passerelle authentifie le demandeur. Le [service de présence](src/main/java/org/cychat/sse/service/PresenceService.java) applique le filtre d'appartenance au serveur uniquement aux utilisateurs en ligne renvoyés dans `onlineUserIds`.
 
 ---
 
@@ -125,7 +129,7 @@ Le canal écouté par défaut est **`cychat:events`**, comme dans le contrat. Il
 
 `RedisEventSubscriber` lit le champ `event` comme type d'événement SSE et sérialise le champ `data` comme contenu SSE. Le `serverId` de l'enveloppe Redis sert au filtrage et n'est pas recopié dans le contenu SSE. Chaque événement reçoit un `id` UUID aléatoire. Dans le flux utilisateur, les enveloppes sans `serverId` UUID valide ne sont pas transmises.
 
-### Presence Redis
+### Présence dans Redis
 
 La présence et le nombre de connexions ont chacun une clé Redis :
 
@@ -134,7 +138,7 @@ cychat:presence:user:<userId> = "1"
 cychat:presence:connections:<userId> = <nombre de flux ouverts>
 ```
 
-Le TTL est de 60 secondes et est renouvelé par le keepalive toutes les 25 secondes. À la fermeture d'un flux, le compteur diminue; les deux clés sont supprimées quand il atteint zéro. Le TTL permet aussi aux clés d'expirer si un processus s'arrête sans pouvoir fermer ses flux correctement.
+Le commentaire `keepalive` renouvelle toutes les 25 secondes la durée de vie des deux clés (60 secondes). À la fermeture d'un flux, le compteur diminue. SSE supprime les deux clés quand il atteint zéro. Si les clés expirent sans fermeture explicite du flux, leur expiration seule ne publie pas d'événement `presence.updated`.
 
 Pour `GET /api/v1/presence/servers/{serverId}`, SSE récupère les utilisateurs en ligne dans Redis et vérifie, auprès du service User, quels utilisateurs appartiennent au serveur demandé. Cela implique un appel au service User pour chaque utilisateur en ligne.
 
@@ -181,15 +185,13 @@ Configuration dans [`src/main/resources/application.properties`](src/main/resour
 
 ## Développement local
 
-Depuis la racine du dépôt :
+Utilisez le port `8083` pour SSE, comme dans Docker Compose et la configuration locale de la passerelle. Le port `8082` est réservé à Messaging.
+
+Démarrez Redis sur le port `6379` et le service User sur le port `8081`. Dans un autre terminal, depuis la racine du dépôt, lancez SSE.
 
 ```bash
-# Redis doit écouter sur localhost:6379 et le service User sur localhost:8081.
-redis-server
-
-# Démarrer le service
 cd CyChat_backend/sse
-PORT=8082 ./mvnw spring-boot:run
+PORT=8083 ./mvnw spring-boot:run
 ```
 
 Récupérez un jeton Firebase de test, puis renseignez `TOKEN` dans le terminal qui exécutera les commandes `curl`. [Obtenir un jeton de test](../gateway/README.md#vérification-rapide)
@@ -199,21 +201,24 @@ read -rsp 'Jeton Firebase : ' TOKEN
 printf '\n'
 ```
 
-La commande suivante ouvre le flux SSE.
+Ces exemples appellent directement SSE. Pour tester la validation du jeton et la limitation de débit par la passerelle, remplacez `8083` par `8080` dans les deux URL.
+
+Ouvrez le flux et laissez la commande tourner.
 
 ```bash
 curl -N \
   -H "Accept: text/event-stream" \
   -H "Authorization: Bearer $TOKEN" \
-  http://localhost:8082/api/v1/stream/events
+  http://localhost:8083/api/v1/stream/events
 ```
 
-Tester la présence :
+Dans un autre terminal, renseignez à nouveau `TOKEN` puis saisissez l'UUID d'un serveur dont vous êtes membre. Votre UUID utilisateur doit apparaître dans `onlineUserIds`.
 
 ```bash
+read -rp 'UUID du serveur : ' SERVER_ID
 curl \
   -H "Authorization: Bearer $TOKEN" \
-  http://localhost:8082/api/v1/presence/servers/4ea27c70-7f5e-4ed3-b9cc-a0d8cb3ef7b5
+  "http://localhost:8083/api/v1/presence/servers/$SERVER_ID"
 ```
 
 Exécuter les tests :
@@ -237,7 +242,8 @@ Construire et lancer l'image :
 ```bash
 cd CyChat_backend/sse
 docker build -t cychat-sse .
-docker run --rm -p 8082:8080 \
+docker run --rm -p 8083:8080 \
+  --add-host=host.docker.internal:host-gateway \
   -e REDIS_HOST=host.docker.internal \
   -e REDIS_PORT=6379 \
   -e USER_SERVICE_URL=http://host.docker.internal:8081 \
