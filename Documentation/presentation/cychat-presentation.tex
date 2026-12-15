@@ -1,0 +1,753 @@
+% !TEX program = pdflatex
+\documentclass[aspectratio=169,10pt]{beamer}
+
+% ==============================================================================
+% Encodage, langue et typographie
+% ==============================================================================
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage[french]{babel}
+\usepackage{lmodern}
+\usepackage{microtype}
+
+% ==============================================================================
+% Thème Metropolis & personnalisation aux couleurs de CyChat
+% ==============================================================================
+\usetheme[
+  progressbar=frametitle,
+  numbering=fraction,
+  sectionpage=progressbar,
+  block=fill
+]{metropolis}
+
+\usepackage{xcolor}
+\usepackage{booktabs}
+\usepackage{tabularx}
+\usepackage{array}
+\usepackage{tikz}
+\usetikzlibrary{arrows.meta,positioning,shapes.geometric,fit,backgrounds,calc}
+\usepackage[most]{tcolorbox}
+
+% Palette officielle issue de CyChat_Front/src/styles/_themes.scss
+\definecolor{CyDark}{HTML}{1D1A2B}      % Indigo-violet profond
+\definecolor{CyPrimary}{HTML}{5B4BD6}   % Violet CyChat
+\definecolor{CyAccent}{HTML}{0A6B53}    % Émeraude / Teal
+\definecolor{CyAccentLight}{HTML}{3DDCB0}
+\definecolor{CyBg}{HTML}{FAF9FF}        % Fond clair lavande très doux
+\definecolor{CySurface}{HTML}{ECE8F8}   % Surface encadrés
+\definecolor{CyMuted}{HTML}{5A5670}     % Texte secondaire
+\definecolor{CyWarn}{HTML}{C87A12}      % Alerte / avertissement
+\definecolor{CyDanger}{HTML}{B3261E}    % Erreur / danger
+
+% Application au thème Metropolis
+\setbeamercolor{normal text}{fg=CyDark, bg=CyBg}
+\setbeamercolor{alerted text}{fg=CyAccent}
+\setbeamercolor{example text}{fg=CyPrimary}
+\setbeamercolor{frametitle}{bg=CyDark, fg=white}
+\setbeamercolor{title separator}{fg=CyAccentLight}
+\setbeamercolor{progress bar}{fg=CyAccent, bg=CySurface}
+\setbeamercolor{progress bar in head/foot}{fg=CyAccent, bg=CySurface}
+\setbeamercolor{progress bar in section page}{fg=CyAccent, bg=CySurface}
+\setbeamercolor{block title}{bg=CyDark, fg=white}
+\setbeamercolor{block body}{bg=CySurface, fg=CyDark}
+\setbeamercolor{block title alerted}{bg=CyAccent, fg=white}
+\setbeamercolor{block body alerted}{bg=CySurface, fg=CyDark}
+\setbeamercolor{itemize item}{fg=CyPrimary}
+\setbeamercolor{itemize subitem}{fg=CyAccent}
+\setbeamercolor{enumerate item}{fg=CyPrimary}
+
+\setbeamerfont{title}{size=\Huge, series=\bfseries}
+\setbeamerfont{subtitle}{size=\large}
+\setbeamerfont{frametitle}{size=\large, series=\bfseries}
+\setbeamerfont{section title}{size=\LARGE, series=\bfseries}
+
+% Pied de page discret
+\setbeamertemplate{frame footer}{CyChat - ING3 ICC \& IA - Architectures Microservices et CloudFront}
+\setbeamerfont{frame footer}{size=\tiny}
+\setbeamercolor{frame footer}{fg=CyMuted}
+
+% Cartes personnalisées avec tcolorbox
+\newtcolorbox{cycard}[2][CyPrimary]{
+  enhanced,
+  colback=white,
+  colframe=#1,
+  coltitle=white,
+  colbacktitle=#1,
+  fonttitle=\bfseries\footnotesize,
+  fontupper=\footnotesize,
+  title=#2,
+  boxrule=0.8pt,
+  arc=3pt,
+  left=5pt, right=5pt, top=4pt, bottom=4pt,
+  toptitle=2.5pt, bottomtitle=2.5pt
+}
+
+\newtcolorbox{cyhighlight}[1][CyAccent]{
+  enhanced,
+  colback=CySurface,
+  colframe=#1,
+  leftrule=3pt, rightrule=0pt, toprule=0pt, bottomrule=0pt,
+  arc=2pt,
+  left=7pt, right=7pt, top=4pt, bottom=4pt
+}
+
+% Styles TikZ globaux (évite les conflits de #1 dans les frames Beamer)
+\tikzset{
+  cybox/.style={draw=#1, fill=#1!10, rounded corners=3pt, minimum width=2.45cm, minimum height=0.92cm, align=center, font=\footnotesize\bfseries, text=CyDark, line width=0.9pt},
+  cydb/.style={cylinder, shape border rotate=90, aspect=0.25, draw=#1, fill=#1!12, minimum width=1.95cm, minimum height=0.92cm, align=center, font=\scriptsize\bfseries, text=CyDark, line width=0.9pt},
+  cyext/.style={draw=CyWarn, dashed, fill=CyWarn!10, rounded corners=3pt, minimum width=2.35cm, minimum height=0.82cm, align=center, font=\scriptsize\bfseries, text=CyDark, line width=0.9pt},
+  cyarr/.style={-{Stealth[length=2.2mm]}, line width=0.85pt, draw=#1},
+  cydarr/.style={-{Stealth[length=2.2mm]}, line width=0.85pt, draw=#1, dashed},
+  cyactor/.style={draw=#1, fill=#1!10, rounded corners=3pt, minimum width=2.15cm, minimum height=0.82cm, align=center, font=\scriptsize\bfseries, text=CyDark, line width=0.9pt},
+  cystep/.style={draw=#1, fill=#1!10, rounded corners=3pt, minimum width=2.75cm, minimum height=1.15cm, align=center, font=\scriptsize\bfseries, text=CyDark, line width=0.9pt},
+  tlnode/.style={circle, fill=CyPrimary, text=white, minimum size=0.62cm, inner sep=0pt, font=\footnotesize\bfseries}
+}
+
+% Espacement compact des listes dans les cartes
+\setlength{\leftmargini}{1.2em}
+\setlength{\leftmarginii}{1.1em}
+
+% Style de badge texte
+\newcommand{\badge}[2][CyPrimary]{%
+  \tikz[baseline=(X.base)] \node[fill=#1, text=white, rounded corners=2pt, inner xsep=4pt, inner ysep=1.5pt, font=\scriptsize\bfseries] (X) {#2};%
+}
+
+% ==============================================================================
+% Métadonnées de la présentation
+% ==============================================================================
+\title{CyChat}
+\subtitle{Plateforme de messagerie temps réel en architecture microservices}
+\author{Guillaume Arricastres \and Enzo Hariscain \and Loris Lahon-Lahitte \and Emma Lesbarrères}
+\institute{ING3 ICC \& IA - Architectures Microservices et CloudFront}
+\date{16 décembre 2026}
+
+\begin{document}
+
+% ------------------------------------------------------------------------------
+% SLIDE 1 : PAGE DE GARDE
+% ------------------------------------------------------------------------------
+{\setbeamercolor{background canvas}{bg=CyDark}
+\setbeamercolor{normal text}{fg=white}
+\setbeamercolor{title}{fg=white}
+\setbeamercolor{subtitle}{fg=CyAccentLight}
+\setbeamercolor{author}{fg=white}
+\setbeamercolor{institute}{fg=CySurface}
+\setbeamercolor{date}{fg=CySurface}
+\begin{frame}[plain]
+  \titlepage\vspace{-1.5em}
+  \begin{tikzpicture}[remember picture, overlay]
+    \node[anchor=south east, xshift=-0.8cm, yshift=0.6cm] at (current page.south east) {%
+      \badge[CyPrimary]{Angular 22}\hspace{4pt}%
+      \badge[CyAccent]{Spring Boot 4.2 / Java 25}\hspace{4pt}%
+      \badge[CyWarn]{Redis \& PostgreSQL}\hspace{4pt}%
+      \badge[CyPrimary!70!black]{Clever Cloud}%
+    };
+  \end{tikzpicture}
+\end{frame}}
+
+% ------------------------------------------------------------------------------
+% SLIDE 2 : SOMMAIRE STRUCTURÉ
+% ------------------------------------------------------------------------------
+\begin{frame}{Plan de la soutenance}
+  \begin{columns}[c, onlytextwidth]
+    \begin{column}{0.64\textwidth}
+      \begin{tikzpicture}
+        % Ligne verticale de timeline
+        \draw[CyAccent!35, line width=1.4pt] (0, 0) -- (0, -4.4);
+
+        % Étape 1
+        \node[tlnode, fill=CyAccent] (n1) at (0, 0) {01};
+        \node[anchor=west, align=left, text width=7.3cm] at (0.55, 0) {%
+          \textbf{\small\color{CyDark} Introduction \& Architecture}\\[-1pt]
+          {\scriptsize\color{CyMuted} Enjeux, périmètre MVP, topologie Clever Cloud et 9 ADR}%
+        };
+
+        % Étape 2
+        \node[tlnode, fill=CyAccent] (n2) at (0, -1.1) {02};
+        \node[anchor=west, align=left, text width=7.3cm] at (0.55, -1.1) {%
+          \textbf{\small\color{CyDark} C\oe{}ur Back-End \& Données}\\[-1pt]
+          {\scriptsize\color{CyMuted} API Gateway, isolation PostgreSQL, Flyway et OpenAPI}%
+        };
+
+        % Étape 3
+        \node[tlnode,  fill=CyAccent] (n3) at (0, -2.2) {03};
+        \node[anchor=west, align=left, text width=7.3cm] at (0.55, -2.2) {%
+          \textbf{\small\color{CyDark} Temps Réel \& Front-End}\\[-1pt]
+          {\scriptsize\color{CyMuted} Flux SSE réactif, fan-out Redis, présence et Angular 22}%
+        };
+
+        % Étape 4
+        \node[tlnode,  fill=CyAccent] (n4) at (0, -3.3) {04};
+        \node[anchor=west, align=left, text width=7.3cm] at (0.55, -3.3) {%
+          \textbf{\small\color{CyDark} Sécurité, CI/CD \& Observabilité}\\[-1pt]
+          {\scriptsize\color{CyMuted} Firebase OIDC, CD sélective, Prometheus \& Grafana}%
+        };
+
+        % Étape 5
+        \node[tlnode, fill=CyAccent] (n5) at (0, -4.4) {05};
+        \node[anchor=west, align=left, text width=7.3cm] at (0.55, -4.4) {%
+          \textbf{\small\color{CyDark} Démonstration, Perspectives \& Bilan}\\[-1pt]
+          {\scriptsize\color{CyMuted} Scénario live, extensibilité (IA, Cellar) et défis relevés}%
+        };
+      \end{tikzpicture}
+    \end{column}
+    \begin{column}{0.33\textwidth}
+      \begin{tcolorbox}[
+        enhanced,
+        colback=CyDark,
+        colframe=CyAccentLight,
+        leftrule=3pt,
+        toprule=0pt, rightrule=0pt, bottomrule=0pt,
+        arc=3pt,
+        left=8pt, right=8pt, top=8pt, bottom=8pt
+      ]
+        \raggedright
+        {\scriptsize\bfseries\color{CyAccentLight} OBJECTIF DU PROJET}\\[3pt]
+        {\footnotesize\color{white} Concevoir, déployer et superviser une messagerie temps réel inspirée de Discord, résiliente et scalable.}
+      \end{tcolorbox}
+    \end{column}
+  \end{columns}
+\end{frame}
+
+% ==============================================================================
+% SECTION 1 : INTRODUCTION & ARCHITECTURE
+% ==============================================================================
+\section{Introduction \& Architecture}
+
+% ------------------------------------------------------------------------------
+% SLIDE 3 : CONTEXTE & OBJECTIFS
+% ------------------------------------------------------------------------------
+\begin{frame}{Contexte, enjeux et périmètre fonctionnel}
+  \begin{columns}[T, onlytextwidth]
+    \begin{column}{0.48\textwidth}
+      \begin{cycard}[CyPrimary]{Enjeux d'architecture}
+        \begin{itemize}
+          \item \textbf{Profils de charge asymétriques} : fort trafic en lecture/écriture sur les messages et flux temps réel, faible fréquence sur les comptes et serveurs.
+          \item \textbf{Scalabilité indépendante} : répliquer la messagerie et le temps réel sans dupliquer tout le SI.
+          \item \textbf{Isolation stricte} : bases de données séparées et services sans état (\textit{stateless}).
+          \item \textbf{Industrialisation} : CI/CD automatisée et observabilité complète en production.
+        \end{itemize}
+      \end{cycard}
+    \end{column}
+    \begin{column}{0.48\textwidth}
+      \begin{cycard}[CyAccent]{Fonctionnalités livrées (MVP)}
+        \begin{itemize}
+          \item \textbf{Authentification} : connexion Google via Firebase (OAuth 2.0 / OIDC), création automatique du profil.
+          \item \textbf{Communautés} : création de serveurs, liens d'invitation, gestion des salons et rôles (\texttt{ADMIN} / \texttt{MEMBER}).
+          \item \textbf{Messagerie} : envoi idempotent, édition, suppression, historique paginé, sélecteur de GIFs.
+          \item \textbf{Temps réel \& UX} : diffusion instantanée, présence en ligne, thèmes clair/sombre, responsive.
+        \end{itemize}
+      \end{cycard}
+    \end{column}
+  \end{columns}
+\end{frame}
+
+% ------------------------------------------------------------------------------
+% SLIDE 4 : ARCHITECTURE GLOBALE (SCHÉMA TIKZ)
+% ------------------------------------------------------------------------------
+\begin{frame}{Architecture globale déployée sur Clever Cloud}
+  \centering
+  \begin{tikzpicture}[scale=0.78, transform shape, node distance=0.55cm and 0.65cm]
+    % Client & Firebase
+    \node[cybox=CyPrimary] (front) {cychat-front\\{\scriptsize Angular 22 (SPA)}};
+    \node[cyext, below=0.7cm of front] (firebase) {Firebase Auth\\{\scriptsize Google OIDC / JWT}};
+
+    % Gateway
+    \node[cybox=CyDark, right=1.55cm of front, minimum height=1.35cm] (gw) {cychat-gateway\\{\scriptsize Spring Cloud Gateway}\\{\scriptsize WebFlux + Rate Limit}};
+
+    % Microservices
+    \node[cybox=CyPrimary, right=1.35cm of gw, yshift=1.65cm] (user) {cychat-user\\{\scriptsize User \& Community}};
+    \node[cybox=CyPrimary, right=1.35cm of gw, yshift=0.15cm] (msg) {cychat-messaging\\{\scriptsize Messages \& History}};
+    \node[cybox=CyAccent, right=1.35cm of gw, yshift=-1.35cm] (sse) {cychat-sse\\{\scriptsize Real-Time WebFlux}};
+    \node[cybox=CyMuted, below=0.5cm of sse] (ai) {cychat-ai-moderation\\{\scriptsize Python / FastAPI}};
+
+    % Add-ons Data
+    \node[cydb=CyPrimary, right=1.15cm of user] (pggen) {pg-general\\{\scriptsize PostgreSQL}};
+    \node[cydb=CyPrimary, right=1.15cm of msg] (pgmsg) {pg-messages\\{\scriptsize PostgreSQL}};
+    \node[cydb=CyDanger, right=1.15cm of sse, yshift=-0.15cm] (redis) {cychat-redis\\{\scriptsize Pub/Sub \& Rate Limit}};
+
+    % Config & Monitoring
+    \node[cyext, below=0.6cm of gw, draw=CyMuted, fill=CySurface] (cfg) {cychat-config\\{\scriptsize Config Provider}};
+    \node[cybox=CyWarn, below=0.6cm of cfg, minimum width=3.4cm, minimum height=0.8cm] (obs) {Prometheus $\rightarrow$ Grafana\\{\scriptsize /actuator/prometheus (HTTPS 15s)}};
+
+    % Flèches
+    \draw[cyarr=CyDark] (front) -- node[above, font=\tiny] {HTTPS / JWT} (gw);
+    \draw[cyarr=CyDark] (front) -- node[left, font=\tiny] {Login} (firebase);
+    \draw[cydarr=CyAccent] (gw.south west) |- (firebase.east);
+
+    \draw[cyarr=CyDark] (gw.east) -- ++(0.45,0) |- (user.west);
+    \draw[cyarr=CyDark] (gw.east) -- (msg.west);
+    \draw[cyarr=CyDark] (gw.east) -- ++(0.45,0) |- (sse.west);
+
+    \draw[cyarr=CyDark] (user) -- (pggen);
+    \draw[cyarr=CyDark] (msg) -- (pgmsg);
+
+    \draw[cydarr=CyAccent] (msg.east) -- ++(0.35,0) |- (redis.west);
+    \draw[cydarr=CyAccent] (user.east) -- ++(0.20,0) |- (redis.north west);
+    \draw[cydarr=CyAccent] (sse) -- (redis);
+
+    % Inter-service
+    \draw[cyarr=CyPrimary!70] (msg.north) -- node[right, font=\tiny] {ACL} (user.south);
+    \draw[cyarr=CyAccent] (sse.west) -- ++(-0.22,0) |- ([yshift=-0.22cm]user.west);
+
+    % Cadre Clever Cloud
+    \begin{scope}[on background layer]
+      \node[draw=CyMuted!60, dashed, rounded corners=5pt, fill=white, inner sep=10pt, fit=(gw) (user) (msg) (sse) (ai) (pggen) (pgmsg) (redis) (cfg) (obs), label={[font=\scriptsize\bfseries, text=CyMuted]above left:Clever Cloud (\texttt{project:cychat})}] {};
+    \end{scope}
+  \end{tikzpicture}
+\end{frame}
+
+% ------------------------------------------------------------------------------
+% SLIDE 5 : SYNTHÈSE DES 9 ADR
+% ------------------------------------------------------------------------------
+\begin{frame}{Décisions d'architecture documentées (9 ADR)}
+  \scriptsize
+  \renewcommand{\arraystretch}{1.18}
+  \begin{tabularx}{\textwidth}{@{} l l X @{}}
+    \toprule
+    \textbf{ADR} & \textbf{Choix retenu} & \textbf{Justification principale} \\
+    \midrule
+    \textbf{ADR-0001} & Front-end \textbf{Angular 22} & Architecture structurée en composants, routage, thèmes CSS, travail en binôme ICC. \\
+    \textbf{ADR-0002} & Back-end \textbf{Java 25 / Spring Boot} & Compétence commune à toute l'équipe (relecture, maintenance), écosystème complet. \\
+    \textbf{ADR-0003} & \textbf{Deux BDD séparées} & Isolation domaine relationnel vs flux messages, développement parallèle, scalabilité. \\
+    \textbf{ADR-0004} & \textbf{PostgreSQL} pour les messages & Une seule techno BDD à exploiter ; index composites et pagination par curseur suffisants. \\
+    \textbf{ADR-0005} & \textbf{Firebase Auth} (Google OIDC) & Zéro mot de passe stocké, mise en œuvre rapide et gratuite, JWT standards. \\
+    \textbf{ADR-0006} & Stockage objet \textbf{Cellar (S3)} & Séparer les binaires de PostgreSQL via URL pré-signées (spécifié pour l'évolution Média). \\
+    \textbf{ADR-0007} & Temps réel \textbf{SSE + Redis Pub/Sub} & Plus simple et robuste que WebSocket pour la diffusion unidirectionnelle multi-pod. \\
+    \textbf{ADR-0008} & \textbf{4 services + API Gateway} & Équilibre entre découpage fin et délai ; services \textit{stateless} derrière une passerelle unique. \\
+    \textbf{ADR-0009} & \textbf{Prometheus \& Grafana} & Collecte pull standardisée (Actuator/Micrometer \& Python), dashboards provisionnés. \\
+    \bottomrule
+  \end{tabularx}
+\end{frame}
+
+% ==============================================================================
+% SECTION 2 : CŒUR BACK-END & DONNÉES
+% ==============================================================================
+\section{C\oe{}ur Back-End \& Données}
+
+% ------------------------------------------------------------------------------
+% SLIDE 6 : API GATEWAY
+% ------------------------------------------------------------------------------
+\begin{frame}{API Gateway (\texttt{cychat-gateway}) : point d'entrée unique}
+  \begin{columns}[T, onlytextwidth]
+    \begin{column}{0.46\textwidth}
+      \begin{cycard}[CyDark]{Responsabilités (Spring Cloud Gateway)}
+        \begin{itemize}
+          \item Stack réactive \textbf{WebFlux} (Java 25, Spring Boot 4.2), timeout de connexion \texttt{2000 ms}.
+          \item \textbf{Validation JWT} Firebase en amont + déduplication CORS.
+          \item \textbf{Erreurs normalisées} en JSON (\texttt{ProblemDetail} via \texttt{ProblemExceptionHandler}).
+          \item \textbf{Rate Limiting distribué} dans Redis par utilisateur (\texttt{userKeyResolver}).
+        \end{itemize}
+      \end{cycard}
+    \end{column}
+    \begin{column}{0.51\textwidth}
+      \textbf{\small Politique de routage \& Rate Limiting (Redis)}
+      \vspace{0.2cm}
+      \scriptsize
+      \renewcommand{\arraystretch}{1.35}
+      \begin{tabularx}{\textwidth}{@{} l >{\raggedright\arraybackslash}X c c @{}}
+        \toprule
+        \textbf{Route} & \textbf{Cible \& méthodes} & \textbf{Taux/s} & \textbf{Burst} \\
+        \midrule
+        \texttt{user-community} & \texttt{/users/**}, \texttt{/servers/**}, \texttt{/channels/*} & 20 & 40 \\
+        \texttt{messaging-write} & \texttt{POST}, \texttt{PATCH}, \texttt{DELETE} messages & \textbf{5} & \textbf{10} \\
+        \texttt{messaging-read} & \texttt{GET} messages & 20 & 40 \\
+        \texttt{realtime} & \texttt{/stream/**}, \texttt{/presence/**} & \textbf{2} & \textbf{5} \\
+        \bottomrule
+      \end{tabularx}
+      \vspace{0.35cm}
+      \begin{cyhighlight}[CyAccent]
+        \scriptsize Les écritures de messages et ouvertures de flux SSE sont plus strictement limitées pour prévenir le spam et la saturation de connexions.
+      \end{cyhighlight}
+    \end{column}
+  \end{columns}
+\end{frame}
+
+% ------------------------------------------------------------------------------
+% SLIDE 7 : ISOLATION DES DONNÉES
+% ------------------------------------------------------------------------------
+\begin{frame}{Isolation des données : \textit{Database-per-Service} \& Flyway}
+  \begin{columns}[T, onlytextwidth]
+    \begin{column}{0.48\textwidth}
+      \begin{cycard}[CyPrimary]{Base générale (\texttt{cychat-pg-general})}
+        \textbf{\scriptsize Propriétaire : \texttt{cychat-user}}
+        \begin{itemize}
+          \item \texttt{users} : \texttt{id (UUID)}, \texttt{firebase\_uid}, \texttt{pseudo}, \texttt{avatar\_url}.
+          \item \texttt{servers} : \texttt{id}, \texttt{name}, \texttt{invite\_code} unique.
+          \item \texttt{channels} : \texttt{id}, \texttt{name}, \texttt{server\_id} (\texttt{CASCADE}).
+          \item \texttt{members} : \texttt{(server\_id, user\_id)}, rôle \texttt{ADMIN} / \texttt{MEMBER}.
+        \end{itemize}
+      \end{cycard}
+    \end{column}
+    \begin{column}{0.48\textwidth}
+      \begin{cycard}[CyAccent]{Base messages (\texttt{cychat-pg-messages})}
+        \textbf{\scriptsize Propriétaire : \texttt{cychat-messaging}}
+        \begin{itemize}
+          \item \texttt{messages} : \texttt{id}, \texttt{channel\_id}, \texttt{author\_id} (UUID), \texttt{content (1..2000)}, \texttt{created\_at}.
+          \item \textbf{Index composite} \texttt{(channel\_id, created\_at DESC, id DESC)} pour pagination par curseur.
+          \item \textbf{Idempotence (Flyway V2)} : \texttt{idempotency\_key} + hash du contenu (index unique partiel) $\Rightarrow$ zéro doublon.
+        \end{itemize}
+      \end{cycard}
+    \end{column}
+  \end{columns}
+  \vspace{0.12cm}
+  \begin{cyhighlight}[CyDark]
+    \scriptsize\textbf{Règle d'or :} aucune clé étrangère inter-bases (références uniquement par UUID interne) ; schémas versionnés de manière immuable via \textbf{Flyway}.
+  \end{cyhighlight}
+\end{frame}
+
+% ------------------------------------------------------------------------------
+% SLIDE 8 : CONTRATS D'API & COMMUNICATION INTER-SERVICES
+% ------------------------------------------------------------------------------
+\begin{frame}{Contrats OpenAPI \& communication inter-services}
+  \begin{columns}[T, onlytextwidth]
+    \begin{column}{0.46\textwidth}
+      \begin{cycard}[CyPrimary]{Approche \textit{Contract-First}}
+        Trois spécifications \textbf{OpenAPI 3} versionnées dans \texttt{Documentation/api/} :
+        \begin{itemize}
+          \item \texttt{user-community.yaml} : profils, serveurs, invitations, salons, rôles.
+          \item \texttt{messaging.yaml} : CRUD messages, pagination, clé d'idempotence.
+          \item \texttt{realtime.yaml} : flux SSE \texttt{/api/v1/stream/events} et présence.
+        \end{itemize}
+        \vspace{0.15cm}
+        {\scriptsize Permet aux équipes Front et Back de développer en parallèle sans blocage.}
+      \end{cycard}
+    \end{column}
+    \begin{column}{0.50\textwidth}
+      \begin{cycard}[CyAccent]{Deux modes de communication}
+        \textbf{\small 1. Synchrone HTTP (endpoints internes)}
+        \begin{itemize}
+          \item \texttt{messaging} $\rightarrow$ \texttt{user} : vérification des droits d'accès à un salon avant lecture/écriture.
+          \item \texttt{sse} $\rightarrow$ \texttt{user} : résolution de l'utilisateur et de la liste de ses serveurs à l'ouverture du flux.
+        \end{itemize}
+        \vspace{0.2cm}
+        \textbf{\small 2. Asynchrone via Redis (\texttt{cychat:events})}
+        \begin{itemize}
+          \item Publication des événements métier : \texttt{message.*}, \texttt{presence.updated}, événements domaine utilisateur.
+          \item Découplage complet entre écriture et diffusion temps réel.
+        \end{itemize}
+      \end{cycard}
+    \end{column}
+  \end{columns}
+\end{frame}
+
+% ==============================================================================
+% SECTION 3 : TEMPS RÉEL & FRONT-END
+% ==============================================================================
+\section{Temps Réel \& Front-End}
+
+% ------------------------------------------------------------------------------
+% SLIDE 9 : TEMPS RÉEL SSE & PRÉSENCE
+% ------------------------------------------------------------------------------
+\begin{frame}{Diffusion temps réel : SSE réactif \& fan-out Redis}
+  \centering
+  \begin{tikzpicture}[scale=0.82, transform shape, node distance=0.8cm]
+    \node[cyactor=CyPrimary] (c1) {Client A\\{\tiny Angular}};
+    \node[cyactor=CyDark, right=0.85cm of c1] (msg) {cychat-messaging\\{\tiny POST message}};
+    \node[cyactor=CyDanger, right=0.95cm of msg] (red) {Redis Pub/Sub\\{\tiny \texttt{cychat:events}}};
+    \node[cyactor=CyAccent, right=0.95cm of red, yshift=0.6cm] (sse1) {cychat-sse \#1\\{\tiny WebFlux}};
+    \node[cyactor=CyAccent, right=0.95cm of red, yshift=-0.6cm] (sse2) {cychat-sse \#2\\{\tiny WebFlux}};
+    \node[cyactor=CyPrimary, right=0.85cm of sse1] (c2) {Client B\\{\tiny SSE Stream}};
+    \node[cyactor=CyPrimary, right=0.85cm of sse2] (c3) {Client C\\{\tiny SSE Stream}};
+
+    \draw[cyarr=CyDark] (c1) -- node[above, font=\tiny] {1. REST} (msg);
+    \draw[cyarr=CyDanger] (msg) -- node[above, font=\tiny] {2. Publish} (red);
+    \draw[cyarr=CyAccent] (red.east) -- node[above left, font=\tiny] {3. Fan-out} (sse1.west);
+    \draw[cyarr=CyAccent] (red.east) -- (sse2.west);
+    \draw[cyarr=CyPrimary] (sse1) -- node[above, font=\tiny] {4. SSE} (c2);
+    \draw[cyarr=CyPrimary] (sse2) -- node[below, font=\tiny] {4. SSE} (c3);
+  \end{tikzpicture}
+
+  \vspace{0.35cm}
+  \begin{columns}[T, onlytextwidth]
+    \begin{column}{0.48\textwidth}
+      \begin{cyhighlight}[CyAccent]
+        \scriptsize\textbf{Maintien de connexion \& résilience :}
+        \begin{itemize}
+          \item Flux \texttt{Flux<ServerSentEvent>} par utilisateur sur \texttt{/api/v1/stream/events}.
+          \item \textbf{Keepalive toutes les 25 s} pour éviter les coupures proxy.
+          \item À la reconnexion, le front resynchronise l'historique depuis PostgreSQL.
+        \end{itemize}
+      \end{cyhighlight}
+    \end{column}
+    \begin{column}{0.48\textwidth}
+      \begin{cyhighlight}[CyPrimary]
+        \scriptsize\textbf{Présence en ligne multi-onglets :}
+        \begin{itemize}
+          \item Compteur atomique Redis par utilisateur (\texttt{connections:<uid>}) avec \textbf{TTL de 60 s} rafraîchi à chaque heartbeat.
+          \item Événement \texttt{presence.updated} émis uniquement sur la transition $0 \leftrightarrow 1$ connexion.
+        \end{itemize}
+      \end{cyhighlight}
+    \end{column}
+  \end{columns}
+\end{frame}
+
+% ------------------------------------------------------------------------------
+% SLIDE 10 : FRONT-END ANGULAR 22
+% ------------------------------------------------------------------------------
+\begin{frame}{Front-End Angular 22 (\texttt{cychat-front})}
+  \begin{columns}[T, onlytextwidth]
+    \begin{column}{0.49\textwidth}
+      \begin{cycard}[CyPrimary]{Architecture SPA moderne}
+        \begin{itemize}
+          \item \textbf{Angular 22} en \textit{Standalone Components}, TypeScript 6, tests unitaires \textbf{Vitest}.
+          \item \textbf{Lazy loading} des routes : \texttt{/} (\textit{home}), \texttt{/login}, \texttt{/chat}, \texttt{/invite/:code}, \texttt{**} (404).
+          \item \textbf{Protection} par \texttt{authGuard} / \texttt{guestGuard} et SDK Firebase v13.
+          \item \textbf{Configuration dynamique} : \texttt{scripts/generate-env.mjs} injecte \texttt{API\_BASE\_URL} et Firebase au \texttt{prebuild}.
+        \end{itemize}
+      \end{cycard}
+    \end{column}
+    \begin{column}{0.48\textwidth}
+      \begin{cycard}[CyAccent]{Composants UI \& Expérience utilisateur}
+        \begin{itemize}
+          \item \textbf{Navigation type Discord} : \texttt{server-bar}, \texttt{channel-list}, \texttt{chat-header}, \texttt{member-list}.
+          \item \textbf{Messagerie riche} : \texttt{message-list}, \texttt{message-item}, \texttt{message-input}, \texttt{gif-picker}.
+          \item \textbf{Interactions} : \texttt{server-dialog}, \texttt{invite-dialog}, \texttt{user-menu}, \texttt{toast-container}.
+          \item \textbf{Thèmes clair / sombre} : bascule dynamique via variables CSS (\texttt{\_themes.scss}) + respect de \texttt{prefers-color-scheme}.
+        \end{itemize}
+      \end{cycard}
+    \end{column}
+  \end{columns}
+\end{frame}
+
+% ------------------------------------------------------------------------------
+% SLIDE 10bis : APERÇU INTERFACE CYCHAT
+% ------------------------------------------------------------------------------
+\begin{frame}{Aperçu de l'interface CyChat en production}
+  \centering
+  \begin{tcolorbox}[
+    enhanced,
+    hbox,
+    colback=CyDark,
+    colframe=CyPrimary!70,
+    boxrule=0.8pt,
+    arc=3pt,
+    left=2pt, right=2pt, top=2pt, bottom=2pt
+  ]
+    \includegraphics[width=0.94\textwidth, height=5.25cm, keepaspectratio]{images/chat-dark.png}
+  \end{tcolorbox}
+  \vspace{-0.15cm}
+  {\scriptsize\color{CyMuted} Interface \texttt{cychat-front} (thème sombre) : barre de serveurs, salons, messages \& GIFs en temps réel et présence des membres.}
+\end{frame}
+
+% ==============================================================================
+% SECTION 4 : SÉCURITÉ, CI/CD & OBSERVABILITÉ
+% ==============================================================================
+\section{Sécurité, CI/CD \& Observabilité}
+
+% ------------------------------------------------------------------------------
+% SLIDE 11 : SÉCURITÉ & AUTHENTIFICATION
+% ------------------------------------------------------------------------------
+\begin{frame}{Sécurité, authentification \& gestion des secrets}
+  \begin{columns}[T, onlytextwidth]
+    \begin{column}{0.50\textwidth}
+      \begin{cycard}[CyDark]{Chaîne d'authentification OIDC / JWT}
+        \begin{enumerate}
+          \item L'utilisateur s'authentifie via \textbf{Google / Firebase} côté Front (OIDC/PKCE).
+          \item Le Front envoie le \textbf{Bearer JWT} sur chaque requête API et à l'ouverture SSE.
+          \item Le Back valide la signature et l'émetteur (\texttt{securetoken.google.com/<id>}) via Spring Security OAuth2 Resource Server.
+          \item Résolution vers l'UUID interne et vérification du rôle (\texttt{ADMIN} / \texttt{MEMBER}).
+        \end{enumerate}
+      \end{cycard}
+    \end{column}
+    \begin{column}{0.46\textwidth}
+      \begin{cycard}[CyAccent]{Défense en profondeur}
+        \begin{itemize}
+          \item \textbf{Zéro mot de passe} stocké dans nos bases.
+          \item \textbf{Anti-spam} : rate limiting Redis par utilisateur sur la Gateway.
+          \item \textbf{Secrets isolés} : aucun \texttt{.env} ni clé privée dans Git ; variables centralisées dans \texttt{cychat-config} sur Clever Cloud.
+          \item \textbf{CORS strict} configuré par variable d'environnement (\texttt{CORS\_ALLOWED\_ORIGINS}).
+        \end{itemize}
+      \end{cycard}
+    \end{column}
+  \end{columns}
+\end{frame}
+
+% ------------------------------------------------------------------------------
+% SLIDE 12 : CI/CD & DÉPLOIEMENT CLEVER CLOUD
+% ------------------------------------------------------------------------------
+\begin{frame}{DevOps, Docker Compose \& Pipeline CI/CD sélectif}
+  \centering
+  \begin{tikzpicture}[scale=0.80, transform shape]
+    \node[cystep=CyPrimary] (pr) {Pull Request\\{\tiny Branche $\rightarrow$ \texttt{main}}\\ {\tiny (\texttt{main-protect})}};
+    \node[cystep=CyAccent, right=0.8cm of pr] (ci) {GitHub Actions CI\\{\tiny Angular build}\\ {\tiny Matrix Java 25 (4 services)}\\ {\tiny Python + \texttt{promtool}}};
+    \node[cystep=CyWarn, right=0.8cm of ci] (diff) {Détection \texttt{git diff}\\{\tiny Identifie uniquement}\\ {\tiny les dossiers modifiés}};
+    \node[cystep=CyDark, right=0.8cm of diff] (cd) {Clever Cloud CD\\{\tiny Déploiement sélectif}\\ {\tiny via \texttt{clever-tools} CLI}};
+
+    \draw[cyarr=CyDark] (pr) -- (ci);
+    \draw[cyarr=CyDark] (ci) -- node[above, font=\tiny] {Merge} (diff);
+    \draw[cyarr=CyDark] (diff) -- node[above, font=\tiny] {Matrix} (cd);
+  \end{tikzpicture}
+
+  \vspace{0.35cm}
+  \begin{columns}[T, onlytextwidth]
+    \begin{column}{0.48\textwidth}
+      \begin{cyhighlight}[CyPrimary]
+        \scriptsize\textbf{Développement local flexible (\texttt{compose.yaml}) :}
+        \begin{itemize}
+          \item \textbf{Mode cloud} : conteneurs connectés aux add-ons Clever Cloud via \texttt{.env}.
+          \item \textbf{Mode local} (\texttt{-{}-profile local-infra}) : PostgreSQL 16 ($\times 2$) + Redis 7 + Prometheus + Grafana en local.
+        \end{itemize}
+      \end{cyhighlight}
+    \end{column}
+    \begin{column}{0.48\textwidth}
+      \begin{cyhighlight}[CyAccent]
+        \scriptsize\textbf{Déploiement incrémental (\texttt{deploy.yml}) :}
+        \begin{itemize}
+          \item 8 cibles indépendantes (\texttt{front}, \texttt{gateway}, \texttt{user}, \texttt{messaging}, \texttt{sse}, \texttt{ai-moderation}, \texttt{prometheus}, \texttt{grafana}).
+          \item Déclenchement manuel possible sur une cible ou \texttt{all} (\texttt{workflow\_dispatch}).
+        \end{itemize}
+      \end{cyhighlight}
+    \end{column}
+  \end{columns}
+\end{frame}
+
+% ------------------------------------------------------------------------------
+% SLIDE 12bis : CONSOLE CLEVER CLOUD EN PRODUCTION
+% ------------------------------------------------------------------------------
+\begin{frame}{Production Clever Cloud : 12 ressources déployées}
+  \centering
+  \begin{tcolorbox}[
+    enhanced,
+    hbox,
+    colback=white,
+    colframe=CyMuted!60,
+    boxrule=0.8pt,
+    arc=3pt,
+    left=2pt, right=2pt, top=2pt, bottom=2pt
+  ]
+    \includegraphics[width=0.94\textwidth, height=5.25cm, keepaspectratio]{images/clever-cloud.png}
+  \end{tcolorbox}
+  \vspace{-0.15cm}
+  {\scriptsize\color{CyMuted} Console Clever Cloud (\texttt{CYCHAT (12)}) : \textbf{8 applications} déployées + \textbf{4 add-ons} (2 PostgreSQL, Redis, Config Provider).}
+\end{frame}
+
+% ------------------------------------------------------------------------------
+% SLIDE 13 : OBSERVABILITÉ
+% ------------------------------------------------------------------------------
+\begin{frame}{Observabilité en production : Prometheus \& Grafana}
+  \begin{columns}[T, onlytextwidth]
+    \begin{column}{0.48\textwidth}
+      \begin{cycard}[CyWarn]{Collecte (\texttt{cychat-prometheus})}
+        \scriptsize
+        \begin{itemize}
+          \item Endpoints \texttt{/actuator/health} et \texttt{/actuator/prometheus} scrapés en HTTPS toutes les \textbf{15 s} (5 services).
+          \item Config validée en CI par \texttt{promtool check config}.
+        \end{itemize}
+      \end{cycard}
+    \end{column}
+    \begin{column}{0.48\textwidth}
+      \begin{cycard}[CyPrimary]{Visualisation (\texttt{cychat-grafana})}
+        \scriptsize
+        \begin{itemize}
+          \item Datasource Prometheus et dashboard \texttt{cychat-api.json} \textbf{provisionnés automatiquement}.
+          \item Suivi disponibilité, appels HTTP, erreurs 4xx/5xx et JVM.
+        \end{itemize}
+      \end{cycard}
+    \end{column}
+  \end{columns}
+  \vspace{0.08cm}
+  \centering
+  \begin{tcolorbox}[
+    enhanced,
+    hbox,
+    colback=CyDark,
+    colframe=CyMuted!60,
+    boxrule=0.8pt,
+    arc=3pt,
+    left=2pt, right=2pt, top=2pt, bottom=2pt
+  ]
+    \includegraphics[width=0.93\textwidth, height=3.15cm, keepaspectratio, trim=0 185 0 0, clip]{images/grafana-dashboard.png}
+  \end{tcolorbox}
+\end{frame}
+
+% ==============================================================================
+% SECTION 5 : DÉMONSTRATION, PERSPECTIVES & BILAN
+% ==============================================================================
+\section{Démonstration, Perspectives \& Bilan}
+
+% ------------------------------------------------------------------------------
+% SLIDE 14 : DÉMONSTRATION LIVE
+% ------------------------------------------------------------------------------
+\begin{frame}{Démonstration en direct}
+  \begin{cycard}[CyDark]{Scénario de démonstration sur Clever Cloud}
+    \begin{enumerate}
+      \item \textbf{Authentification} : connexion Google via Firebase OIDC et création/récupération du profil utilisateur.
+      \item \textbf{Communauté} : création d'un serveur, d'un salon, et génération d'un lien d'invitation (\texttt{/invite/:code}).
+      \item \textbf{Temps réel multi-clients} : deux utilisateurs connectés (envoi, édition, suppression de messages, GIFs et mise à jour instantanée de la présence en ligne).
+      \item \textbf{Expérience utilisateur} : bascule de thème clair/sombre et gestion des erreurs / notifications toast.
+      \item \textbf{Observabilité} : visualisation des requêtes et métriques en direct dans \textbf{Grafana}.
+    \end{enumerate}
+  \end{cycard}
+\end{frame}
+
+% ------------------------------------------------------------------------------
+% SLIDE 15 : EXTENSIBILITÉ (IA & MÉDIA)
+% ------------------------------------------------------------------------------
+\begin{frame}{Perspectives : Modération IA \& Stockage Média}
+  \begin{columns}[T, onlytextwidth]
+    \begin{column}{0.48\textwidth}
+      \begin{cycard}[CyPrimary]{\texttt{cychat-ai-moderation} (Python / FastAPI)}
+        \begin{itemize}
+          \item \textbf{Microservice polyglotte déjà intégré} : Python 3.12, FastAPI, Docker, CI et déploiement Clever Cloud opérationnels.
+          \item Endpoints \texttt{/actuator/health} et \texttt{/actuator/prometheus} déjà collectés par Prometheus.
+          \item \textbf{Évolution ciblée} : consommation asynchrone des événements \texttt{message.*} via Redis Streams pour filtrage automatique de contenu sans ralentir l'envoi.
+        \end{itemize}
+      \end{cycard}
+    \end{column}
+    \begin{column}{0.48\textwidth}
+      \begin{cycard}[CyAccent]{Stockage Média (ADR-0006) \& Temps réel}
+        \begin{itemize}
+          \item \textbf{Stockage objet Cellar (S3)} : spécifié pour les avatars et pièces jointes via \textbf{URL pré-signées} (zéro binaire en base PostgreSQL).
+          \item \textbf{Évolution WebSocket} : documentée dans l'ADR-0007 si des usages bidirectionnels s'ajoutent (indicateur « en train d'écrire », vocal).
+          \item \textbf{Migration vers MongoDB} : envisagée pour \texttt{messages} (modèle documentaire et \textit{sharding} par salon) plutôt que la scalabilité verticale si la volumétrie augmente fortement, facilitée par l'isolation des bases (ADR-0003/0004).
+        \end{itemize}
+      \end{cycard}
+    \end{column}
+  \end{columns}
+\end{frame}
+
+% ------------------------------------------------------------------------------
+% SLIDE 16 : BILAN & DÉFIS TECHNIQUES
+% ------------------------------------------------------------------------------
+\begin{frame}{Bilan \& défis techniques relevés}
+  \begin{columns}[T, onlytextwidth]
+    \begin{column}{0.48\textwidth}
+      \begin{cycard}[CyAccent]{Points forts de la réalisation}
+        \begin{itemize}
+          \item \textbf{Architecture cohérente et documentée} : 9 ADR, 3 contrats OpenAPI, séparation stricte des données.
+          \item \textbf{Déploiement réel en production} : 8 applications conteneurisées/statiques + 4 add-ons sur Clever Cloud.
+          \item \textbf{CI/CD sélective} : gains de temps majeurs grâce au déploiement ciblé par service modifié.
+          \item \textbf{Qualité logicielle} : idempotence des messages, migrations Flyway, observabilité native.
+        \end{itemize}
+      \end{cycard}
+    \end{column}
+    \begin{column}{0.48\textwidth}
+      \begin{cycard}[CyWarn]{Défis rencontrés \& solutions}
+        \begin{itemize}
+          \item \textbf{Cohérence sans clé étrangère} : contrôles d'accès inter-services et identifiants UUID partagés.
+          \item \textbf{Authentification SSE} : limitation de \texttt{EventSource} sur le header \texttt{Authorization} contournée côté front.
+          \item \textbf{Présence multi-onglets} : compteur Redis avec TTL 60 s + heartbeat 25 s pour éviter les faux hors-ligne.
+          \item \textbf{Configuration Clever Cloud} : variables JDBC séparées (\texttt{*\_HOST/PORT/DB}) et injection au build Angular.
+        \end{itemize}
+      \end{cycard}
+    \end{column}
+  \end{columns}
+\end{frame}
+
+% ------------------------------------------------------------------------------
+% SLIDE 17 : CONCLUSION & QUESTIONS
+% ------------------------------------------------------------------------------
+{\setbeamercolor{background canvas}{bg=CyDark}
+\setbeamercolor{normal text}{fg=white}
+\begin{frame}[plain]
+  \centering
+  \vspace{1.2cm}
+  {\Huge\bfseries\color{white} Merci de votre attention}\\[0.5cm]
+  {\large\color{CyAccentLight} Avez-vous des questions ?}\\[1.2cm]
+  \rule{6cm}{0.6pt}\\[0.6cm]
+  {\normalsize\color{white} Guillaume Arricastres - Enzo Hariscain - Loris Lahon-Lahitte - Emma Lesbarrères}\\[0.3cm]
+  {\small\color{CySurface} CyChat - ING3 ICC \& IA - Architectures Microservices et CloudFront}
+\end{frame}}
+
+\end{document}
