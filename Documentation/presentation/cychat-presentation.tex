@@ -27,6 +27,7 @@
 \usepackage{tikz}
 \usetikzlibrary{arrows.meta,positioning,shapes.geometric,fit,backgrounds,calc}
 \usepackage[most]{tcolorbox}
+\usepackage{qrcode}
 
 % Palette officielle issue de CyChat_Front/src/styles/_themes.scss
 \definecolor{CyDark}{HTML}{1D1A2B}      % Indigo-violet profond
@@ -670,15 +671,28 @@
 % SLIDE 14 : DÉMONSTRATION LIVE
 % ------------------------------------------------------------------------------
 \begin{frame}{Démonstration en direct}
-  \begin{cycard}[CyDark]{Scénario de démonstration sur Clever Cloud}
-    \begin{enumerate}
-      \item \textbf{Authentification} : connexion Google via Firebase OIDC et création/récupération du profil utilisateur.
-      \item \textbf{Communauté} : création d'un serveur, d'un salon, et génération d'un lien d'invitation (\texttt{/invite/:code}).
-      \item \textbf{Temps réel multi-clients} : deux utilisateurs connectés (envoi, édition, suppression de messages, GIFs et mise à jour instantanée de la présence en ligne).
-      \item \textbf{Expérience utilisateur} : bascule de thème clair/sombre et gestion des erreurs / notifications toast.
-      \item \textbf{Observabilité} : visualisation des requêtes et métriques en direct dans \textbf{Grafana}.
-    \end{enumerate}
-  \end{cycard}
+  \begin{columns}[T, onlytextwidth]
+    \begin{column}{0.65\textwidth}
+      \begin{cycard}[CyDark]{Scénario de démonstration sur Clever Cloud}
+        \begin{enumerate}
+          \item \textbf{Authentification} : connexion Google via Firebase OIDC et création/récupération du profil utilisateur.
+          \item \textbf{Communauté} : création d'un serveur, d'un salon, et génération d'un lien d'invitation (\texttt{/invite/:code}).
+          \item \textbf{Temps réel multi-clients} : deux utilisateurs connectés (envoi, édition, suppression de messages, GIFs et mise à jour instantanée de la présence en ligne).
+          \item \textbf{Expérience utilisateur} : bascule de thème clair/sombre et gestion des erreurs / notifications toast.
+          \item \textbf{Observabilité} : visualisation des requêtes et métriques en direct dans \textbf{Grafana}.
+        \end{enumerate}
+      \end{cycard}
+    \end{column}
+    \begin{column}{0.32\textwidth}
+      \begin{cycard}[CyPrimary]{Accès direct}
+        \centering
+        \vspace{0.15cm}
+        \qrcode[height=3.1cm]{https://app-131e4df5-0d18-40b2-9f35-41313bd2fd3a.cleverapps.io/}\\[0.25cm]
+        {\scriptsize\textbf{Scanner pour ouvrir CyChat}}\\[0.1cm]
+        {\tiny\color{CyMuted}\href{https://app-131e4df5-0d18-40b2-9f35-41313bd2fd3a.cleverapps.io/}{\texttt{app-131e4df5-...cleverapps.io}}}
+      \end{cycard}
+    \end{column}
+  \end{columns}
 \end{frame}
 
 % ------------------------------------------------------------------------------
