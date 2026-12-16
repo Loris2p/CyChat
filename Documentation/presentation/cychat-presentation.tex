@@ -247,13 +247,13 @@
 % ------------------------------------------------------------------------------
 \begin{frame}{Architecture globale déployée sur Clever Cloud}
   \centering
-  \begin{tikzpicture}[scale=0.78, transform shape, node distance=0.55cm and 0.65cm]
+  \begin{tikzpicture}[scale=0.72, transform shape, node distance=0.55cm and 0.65cm]
     % Client & Firebase
     \node[cybox=CyPrimary] (front) {cychat-front\\{\scriptsize Angular 22 (SPA)}};
-    \node[cyext, below=0.7cm of front] (firebase) {Firebase Auth\\{\scriptsize Google OIDC / JWT}};
+    \node[cyext, left=1.0cm of front] (firebase) {Firebase Auth\\{\scriptsize Google OIDC / JWT}};
 
     % Gateway
-    \node[cybox=CyDark, right=1.55cm of front, minimum height=1.35cm] (gw) {cychat-gateway\\{\scriptsize Spring Cloud Gateway}\\{\scriptsize WebFlux + Rate Limit}};
+    \node[cybox=CyDark, right=1.45cm of front, minimum height=1.35cm] (gw) {cychat-gateway\\{\scriptsize Spring Cloud Gateway}\\{\scriptsize WebFlux + Rate Limit}};
 
     % Microservices
     \node[cybox=CyPrimary, right=1.35cm of gw, yshift=1.65cm] (user) {cychat-user\\{\scriptsize User \& Community}};
@@ -272,8 +272,8 @@
 
     % Flèches
     \draw[cyarr=CyDark] (front) -- node[above, font=\tiny] {HTTPS / JWT} (gw);
-    \draw[cyarr=CyDark] (front) -- node[left, font=\tiny] {Login} (firebase);
-    \draw[cydarr=CyAccent] (gw.south west) |- (firebase.east);
+    \draw[cyarr=CyDark] (front) -- node[above, font=\tiny] {Login} (firebase);
+    \draw[cydarr=CyAccent] (gw.north) -- ++(0,0.65) -| node[pos=0.25, above, font=\tiny] {JWKS} (firebase.north);
 
     \draw[cyarr=CyDark] (gw.east) -- ++(0.45,0) |- (user.west);
     \draw[cyarr=CyDark] (gw.east) -- (msg.west);
@@ -292,7 +292,7 @@
 
     % Cadre Clever Cloud
     \begin{scope}[on background layer]
-      \node[draw=CyMuted!60, dashed, rounded corners=5pt, fill=white, inner sep=10pt, fit=(gw) (user) (msg) (sse) (ai) (pggen) (pgmsg) (redis) (cfg) (obs), label={[font=\scriptsize\bfseries, text=CyMuted]above left:Clever Cloud (\texttt{project:cychat})}] {};
+      \node[draw=CyMuted!60, dashed, rounded corners=5pt, fill=white, inner sep=10pt, fit=(front) (gw) (user) (msg) (sse) (ai) (pggen) (pgmsg) (redis) (cfg) (obs), label={[font=\scriptsize\bfseries, text=CyMuted]above left:Clever Cloud (\texttt{project:cychat})}] {};
     \end{scope}
   \end{tikzpicture}
 \end{frame}
